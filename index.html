@@ -89,7 +89,7 @@ body{font-family:Inter,'Segoe UI',sans-serif;background:#f8fafc;color:#1f2937}
       <label>Tanggal *<input type="date" id="f_tgl" required class="inp mt-1"></label>
       <label>Tempat *<input id="f_tempat" required class="inp mt-1"></label>
       <label>Nama Klien / Mitra<input id="f_klien" class="inp mt-1" placeholder="Contoh: PT KAI, BSI Maslahat"></label>
-      <label>Kategori<select id="f_kat" class="inp mt-1"><option>Penyuluhan</option><option>Hospitalk</option><option>Pameran / Event</option><option>Kerjasama / Sponsor</option><option>Layanan Unggulan</option><option>Lainnya</option></select></label>
+      <label>Jenis Kegiatan<select id="f_kat" class="inp mt-1" onchange="katT()"><option>Penyuluhan</option><option>Hospitalk</option><option>Pameran / Event</option><option>Kerjasama / Sponsor</option><option>Layanan Unggulan</option><option>Tim Medis</option><option>Lainnya</option></select><input id="f_kat2" class="inp mt-2 hidden" placeholder="Ketik jenis kegiatan lainnya"></label>
     </div>
     <label class="block text-sm">Deskripsi Singkat Kegiatan (Actual)<textarea id="f_desk" rows="3" class="inp mt-1" placeholder="Ringkasan pelaksanaan kegiatan dalam beberapa kalimat. Tampil di kolom Actual pada Excel/Word."></textarea></label>
     <div class="bg-amber-50 border border-amber-100 rounded-xl p-4 text-sm space-y-2">
@@ -155,7 +155,7 @@ const search=()=>`<input class="inp md:w-72" placeholder="Cari kegiatan, klien, 
 /* ---------- LOGIN & NAV ---------- */
 /* ---------- FIREBASE ---------- */
 const FIREBASE_CONFIG={apiKey:"AIzaSyDdoYjxKOXqJ_7tp-DSPmvK_8IwoRZBWSc",authDomain:"kegiatan-promkes-rsups.firebaseapp.com",projectId:"kegiatan-promkes-rsups",storageBucket:"kegiatan-promkes-rsups.firebasestorage.app",messagingSenderId:"465828852817",appId:"1:465828852817:web:0bf7f81fb5f5e0c595b470"};
-const ADMIN_EMAIL='indrihamidah@gmail.com'; // email admin (harus sama dengan di Firestore Rules)
+const ADMIN_EMAIL='GANTI_DENGAN_EMAIL_ADMIN'; // email admin (harus sama dengan di Firestore Rules)
 const fb={};let ADM=false,ready=false,unsubs=[],last={k:{},p:{}};
 const rid=x=>x+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function sync(col,arr,lm,ops){const seen={};arr.forEach(o=>{seen[o.id]=1;const j=JSON.stringify(o);if(lm[o.id]!==j){lm[o.id]=j;const d=JSON.parse(j);delete d.id;ops.push(fb.setDoc(fb.doc(fb.db,col,o.id),d))}});
@@ -274,9 +274,10 @@ function pDel(i){if(confirm('Hapus '+P[i].nama+' dari database? (Riwayat penugas
 /* ---------- FORM ---------- */
 const V=(id,v)=>{const e=$(id);e.type=='checkbox'?e.checked=!!v:e.value=v??''};
 function openForm(id){if(!ADM)return;editId=id||null;const a=A.find(x=>x.id==id)||{};$('ft').textContent=id?'Edit Kegiatan':'Input Kegiatan Baru';
- V('f_nama',a.nama);V('f_tgl',a.tanggal);V('f_tempat',a.tempat);V('f_klien',a.klien);V('f_desk',a.deskripsi);V('f_fl',a.fotoLink);V('f_kat',a.kategori||'Penyuluhan');V('f_st',a.suratTugas);V('f_stok',hasST(a)&&!a.suratTugas);
+ V('f_nama',a.nama);V('f_tgl',a.tanggal);V('f_tempat',a.tempat);V('f_klien',a.klien);V('f_desk',a.deskripsi);V('f_fl',a.fotoLink);const KAT=[...$('f_kat').options].map(o=>o.value),k=a.kategori||'Penyuluhan';V('f_kat',KAT.includes(k)?k:'Lainnya');V('f_kat2',KAT.includes(k)?'':k);katT();V('f_st',a.suratTugas);V('f_stok',hasST(a)&&!a.suratTugas);
  V('f_sm',a.suratMasuk);V('f_lap',a.laporan);V('f_dok',a.dokumentasi);V('f_cost',a.cost);V('f_rev',a.revenue);V('f_target',a.target);V('f_hadir',a.hadir);V('f_konv',a.konversi);
  $('f_foto').value='';pg=(a.petugas||[]).map(p=>({...p}));foto=a.foto||'';renderPg();prev();$('fm').classList.remove('hidden')}
+const katT=()=>$('f_kat2').classList.toggle('hidden',$('f_kat').value!='Lainnya');
 function closeForm(){$('fm').classList.add('hidden')}
 function renderPg(){$('pgl').innerHTML=pg.length?pg.map((p,i)=>`<div class="flex justify-between bg-gray-50 border rounded-lg px-3 py-1.5 text-xs"><span><b>${esc(p.nama)}</b> ${p.wa?`<span class="text-gray-500 ml-2">${esc(p.wa)}</span>`:''}</span><button type="button" class="text-red-400" onclick="pg.splice(${i},1);renderPg()"><i class="fa-solid fa-trash-can"></i></button></div>`).join(''):'<p class="text-xs text-gray-400 italic">Belum ada petugas.</p>'}
 function addPg(){const n=$('p_n').value.trim();if(!n)return toast('Nama petugas kosong',1);pg.push({nama:n,wa:$('p_w').value.trim()});$('p_n').value=$('p_w').value='';renderPg()}
@@ -285,7 +286,7 @@ $('f_foto').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new File
 $('af').onsubmit=e=>{e.preventDefault();
  if(!pg.length&&!confirm('Belum ada petugas. Tetap simpan?'))return;
  const g=id=>$(id).value.trim(),st_=g('f_st');
- const d={nama:g('f_nama'),tanggal:$('f_tgl').value,tempat:g('f_tempat'),klien:g('f_klien'),deskripsi:g('f_desk'),kategori:$('f_kat').value,suratTugas:st_,stOk:$('f_stok').checked,
+ const d={nama:g('f_nama'),tanggal:$('f_tgl').value,tempat:g('f_tempat'),klien:g('f_klien'),deskripsi:g('f_desk'),kategori:$('f_kat').value=='Lainnya'?(g('f_kat2')||'Lainnya'):$('f_kat').value,suratTugas:st_,stOk:$('f_stok').checked,
   statusSuratTugas:(st_||$('f_stok').checked)?'Tersedia':'Belum Ada',suratMasuk:g('f_sm'),laporan:g('f_lap'),dokumentasi:g('f_dok'),
   cost:num(g('f_cost')),revenue:num(g('f_rev')),target:num(g('f_target')),hadir:num(g('f_hadir')),konversi:num(g('f_konv')),foto,fotoLink:g('f_fl'),petugas:pg};
  if(d.konversi>d.hadir&&d.hadir&&!confirm('Pasien terkonversi lebih besar dari peserta hadir. Tetap simpan?'))return;
