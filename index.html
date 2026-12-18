@@ -90,6 +90,7 @@ body{font-family:Inter,'Segoe UI',sans-serif;background:#f8fafc;color:#1f2937}
       <label>Nama Klien / Mitra<input id="f_klien" class="inp mt-1" placeholder="Contoh: PT KAI, BSI Maslahat"></label>
       <label>Kategori<select id="f_kat" class="inp mt-1"><option>Penyuluhan</option><option>Hospitalk</option><option>Pameran / Event</option><option>Kerjasama / Sponsor</option><option>Layanan Unggulan</option><option>Lainnya</option></select></label>
     </div>
+    <label class="block text-sm">Deskripsi Singkat Kegiatan (Actual)<textarea id="f_desk" rows="3" class="inp mt-1" placeholder="Ringkasan pelaksanaan kegiatan dalam beberapa kalimat. Tampil di kolom Actual pada Excel/Word."></textarea></label>
     <div class="bg-amber-50 border border-amber-100 rounded-xl p-4 text-sm space-y-2">
       <p class="font-semibold"><i class="fa-solid fa-file-signature text-amber-600"></i> Surat Tugas / Keterangan</p>
       <input id="f_st" type="url" class="inp" placeholder="Link G-Drive surat tugas (kosongkan jika belum ada)">
@@ -247,7 +248,7 @@ function pDel(i){if(confirm('Hapus '+P[i].nama+' dari database? (Riwayat penugas
 /* ---------- FORM ---------- */
 const V=(id,v)=>{const e=$(id);e.type=='checkbox'?e.checked=!!v:e.value=v??''};
 function openForm(id){editId=id||null;const a=A.find(x=>x.id==id)||{};$('ft').textContent=id?'Edit Kegiatan':'Input Kegiatan Baru';
- V('f_nama',a.nama);V('f_tgl',a.tanggal);V('f_tempat',a.tempat);V('f_klien',a.klien);V('f_kat',a.kategori||'Penyuluhan');V('f_st',a.suratTugas);V('f_stok',hasST(a)&&!a.suratTugas);
+ V('f_nama',a.nama);V('f_tgl',a.tanggal);V('f_tempat',a.tempat);V('f_klien',a.klien);V('f_desk',a.deskripsi);V('f_kat',a.kategori||'Penyuluhan');V('f_st',a.suratTugas);V('f_stok',hasST(a)&&!a.suratTugas);
  V('f_sm',a.suratMasuk);V('f_lap',a.laporan);V('f_dok',a.dokumentasi);V('f_cost',a.cost);V('f_rev',a.revenue);V('f_target',a.target);V('f_hadir',a.hadir);V('f_konv',a.konversi);
  $('f_foto').value='';pg=(a.petugas||[]).map(p=>({...p}));foto=a.foto||'';renderPg();prev();$('fm').classList.remove('hidden')}
 function closeForm(){$('fm').classList.add('hidden')}
@@ -258,7 +259,7 @@ $('f_foto').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new File
 $('af').onsubmit=e=>{e.preventDefault();
  if(!pg.length&&!confirm('Belum ada petugas. Tetap simpan?'))return;
  const g=id=>$(id).value.trim(),st_=g('f_st');
- const d={nama:g('f_nama'),tanggal:$('f_tgl').value,tempat:g('f_tempat'),klien:g('f_klien'),kategori:$('f_kat').value,suratTugas:st_,stOk:$('f_stok').checked,
+ const d={nama:g('f_nama'),tanggal:$('f_tgl').value,tempat:g('f_tempat'),klien:g('f_klien'),deskripsi:g('f_desk'),kategori:$('f_kat').value,suratTugas:st_,stOk:$('f_stok').checked,
   statusSuratTugas:(st_||$('f_stok').checked)?'Tersedia':'Belum Ada',suratMasuk:g('f_sm'),laporan:g('f_lap'),dokumentasi:g('f_dok'),
   cost:num(g('f_cost')),revenue:num(g('f_rev')),target:num(g('f_target')),hadir:num(g('f_hadir')),konversi:num(g('f_konv')),foto,petugas:pg};
  if(d.konversi>d.hadir&&d.hadir&&!confirm('Pasien terkonversi lebih besar dari peserta hadir. Tetap simpan?'))return;
@@ -279,17 +280,17 @@ const dl=(b,n)=>{const u=URL.createObjectURL(b),e=document.createElement('a');e.
 const exp=()=>{const l=A.filter(a=>!M||mk(a.tanggal)==M).sort((a,b)=>a.tanggal.localeCompare(b.tanggal));if(!l.length)toast('Tidak ada kegiatan untuk diunduh',1);return l};
 async function xl(){const l=exp();if(!l.length)return;if(typeof ExcelJS=='undefined')return toast('Library Excel belum termuat (cek internet)',1);
  const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Kegiatan');
- ws.columns=[{header:'Date',width:14},{header:'Activity',width:40},{header:'Client Name',width:26},{header:'Actual',width:10},{header:'Cost',width:18},{header:'Photo',width:30}];
+ ws.columns=[{header:'Date',width:14},{header:'Activity',width:40},{header:'Client Name',width:26},{header:'Actual',width:55},{header:'Cost',width:18},{header:'Photo',width:30}];
  const h=ws.getRow(1);h.font={bold:true,color:{argb:'FFFFFFFF'}};h.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF00A89D'}};h.height=22;
- l.forEach((a,i)=>{const r=ws.addRow([new Date(a.tanggal+'T00:00'),a.nama,a.klien||'',num(a.hadir),num(a.cost),'']);r.height=a.foto?105:24;r.alignment={vertical:'middle',wrapText:true};r.getCell(1).numFmt='dd/mm/yyyy';r.getCell(5).numFmt='"Rp"#,##0';
+ l.forEach((a,i)=>{const r=ws.addRow([new Date(a.tanggal+'T00:00'),a.nama,a.klien||'',a.deskripsi||'',num(a.cost),'']);r.height=Math.max(a.foto?105:24,Math.ceil((a.deskripsi||'').length/58)*15+8);r.alignment={vertical:'middle',wrapText:true};r.getCell(1).numFmt='dd/mm/yyyy';r.getCell(5).numFmt='"Rp"#,##0';
   if(a.foto){const id=wb.addImage({base64:a.foto.split(',')[1],extension:'jpeg'});ws.addImage(id,{tl:{col:5.08,row:i+1.08},ext:{width:180,height:130}})}});
- const t=ws.addRow(['TOTAL','','',sum(l,'hadir'),sum(l,'cost'),'']);t.font={bold:true};t.getCell(5).numFmt='"Rp"#,##0';
+ const t=ws.addRow(['TOTAL','','','',sum(l,'cost'),'']);t.font={bold:true};t.getCell(5).numFmt='"Rp"#,##0';
  ws.eachRow(r=>r.eachCell(c=>c.border={top:{style:'thin'},bottom:{style:'thin'},left:{style:'thin'},right:{style:'thin'}}));
  dl(new Blob([await wb.xlsx.writeBuffer()]),`Kegiatan_Promkes_${M||'semua'}.xlsx`);toast('Excel diunduh')}
 function wd(){const l=exp();if(!l.length)return;
  const h=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>@page{size:29.7cm 21cm;mso-page-orientation:landscape}body{font-family:Calibri}table{border-collapse:collapse;width:100%}td,th{border:1px solid #444;padding:5px;font-size:10pt}th{background:#00A89D;color:#fff}</style></head><body><h3>Laporan Kegiatan Promosi Kesehatan${M?' - '+mname(M):''}</h3><p>Instalasi Promosi Kesehatan, RS Kemenkes Surabaya</p>
- <table><tr><th>Date</th><th>Activity</th><th>Client Name</th><th>Actual</th><th>Cost</th><th>Photo</th></tr>${l.map(a=>`<tr><td>${fd(a.tanggal)}</td><td>${esc(a.nama)}</td><td>${esc(a.klien||'')}</td><td>${num(a.hadir)}</td><td>${rp(num(a.cost))}</td><td>${a.foto?`<img src="${a.foto}" width="170">`:''}</td></tr>`).join('')}
- <tr><td colspan="3"><b>TOTAL</b></td><td><b>${sum(l,'hadir')}</b></td><td><b>${rp(sum(l,'cost'))}</b></td><td></td></tr></table></body></html>`;
+ <table><tr><th>Date</th><th>Activity</th><th>Client Name</th><th>Actual</th><th>Cost</th><th>Photo</th></tr>${l.map(a=>`<tr><td>${fd(a.tanggal)}</td><td>${esc(a.nama)}</td><td>${esc(a.klien||'')}</td><td>${esc(a.deskripsi||'').replace(/\n/g,'<br>')}</td><td>${rp(num(a.cost))}</td><td>${a.foto?`<img src="${a.foto}" width="170">`:''}</td></tr>`).join('')}
+ <tr><td colspan="4"><b>TOTAL</b></td><td><b>${rp(sum(l,'cost'))}</b></td><td></td></tr></table></body></html>`;
  dl(new Blob(['\ufeff',h],{type:'application/msword'}),`Kegiatan_Promkes_${M||'semua'}.doc`);toast('Word diunduh')}
 
 /* ---------- BACKUP & RESTORE ---------- */
