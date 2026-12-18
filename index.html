@@ -57,6 +57,15 @@ body{font-family:Inter,'Segoe UI',sans-serif;background:#f8fafc;color:#1f2937}
   </div>
 </section>
 
+<!-- DASHBOARD PUBLIK (tanpa login) -->
+<section id="pub" class="hidden min-h-screen">
+  <header class="bg-white border-b sticky top-0 z-30"><div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3"><img src="IMG-20260719-WA0017.jpg" class="h-9" onerror="this.remove()"><div class="leading-tight"><p class="font-bold text-sm">Dashboard Kegiatan Promosi Kesehatan</p><p class="text-[11px] text-gray-500">RS Kemenkes Surabaya <span id="pUpd"></span></p></div></div>
+    <div class="flex items-center gap-2"><select id="pMsel" class="inp !w-auto" onchange="PM=this.value;pubRender()"></select><a href="#" class="btn b2" onclick="location.hash='';location.reload();return false"><i class="fa-solid fa-right-to-bracket"></i> Masuk Staf</a></div>
+  </div></header>
+  <main id="pubMain" class="max-w-7xl mx-auto p-4 md:p-6 pb-20"></main>
+</section>
+
 <!-- APP -->
 <div id="app" class="hidden min-h-screen">
   <header class="bg-white border-b sticky top-0 z-30">
@@ -69,7 +78,7 @@ body{font-family:Inter,'Segoe UI',sans-serif;background:#f8fafc;color:#1f2937}
         <select id="mSel" class="inp !w-auto" onchange="M=this.value;render()"></select>
         <button class="btn b2" onclick="xl()" title="Unduh Excel (dengan foto)"><i class="fa-solid fa-file-excel text-green-600"></i> Excel</button>
         <button class="btn b2" onclick="wd()" title="Unduh Word"><i class="fa-solid fa-file-word text-blue-600"></i> Word</button>
-        <span class="text-xs text-gray-500 hidden md:inline"><i class="fa-solid fa-circle-user text-[#00A89D]"></i> <b id="un"></b></span><button class="btn b2" onclick="backup()" title="Backup data (unduh .json)"><i class="fa-solid fa-cloud-arrow-down text-[#00837B]"></i> Backup</button><button class="btn b2 adm" onclick="$('rf').click()" title="Restore dari file backup"><i class="fa-solid fa-cloud-arrow-up text-[#00837B]"></i> Restore</button><input type="file" id="rf" accept=".json,application/json" class="hidden" onchange="restore(this)"><button class="btn b1 adm" onclick="openForm()"><i class="fa-solid fa-plus"></i> Kegiatan</button><button class="btn b2" onclick="logout()" title="Keluar"><i class="fa-solid fa-right-from-bracket"></i></button>
+        <span class="text-xs text-gray-500 hidden md:inline"><i class="fa-solid fa-circle-user text-[#00A89D]"></i> <b id="un"></b></span><button class="btn b2" onclick="backup()" title="Backup data (unduh .json)"><i class="fa-solid fa-cloud-arrow-down text-[#00837B]"></i> Backup</button><button class="btn b2 adm" onclick="$('rf').click()" title="Restore dari file backup"><i class="fa-solid fa-cloud-arrow-up text-[#00837B]"></i> Restore</button><input type="file" id="rf" accept=".json,application/json" class="hidden" onchange="restore(this)"><button class="btn b1 adm" onclick="openForm()"><i class="fa-solid fa-plus"></i> Kegiatan</button><button class="btn b2 adm" onclick="sharePub()" title="Terbitkan dan salin link dashboard publik"><i class="fa-solid fa-globe text-[#00837B]"></i> Publik</button><button class="btn b2" onclick="logout()" title="Keluar"><i class="fa-solid fa-right-from-bracket"></i></button>
       </div>
     </div>
     <nav class="max-w-7xl mx-auto px-4 mt-2 flex overflow-x-auto">
@@ -175,19 +184,53 @@ const rid=x=>x+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function sync(col,arr,lm,ops){const seen={};arr.forEach(o=>{seen[o.id]=1;const j=JSON.stringify(o);if(lm[o.id]!==j){lm[o.id]=j;const d=JSON.parse(j);delete d.id;ops.push(fb.setDoc(fb.doc(fb.db,col,o.id),d))}});
  Object.keys(lm).forEach(id=>{if(!seen[id]){delete lm[id];ops.push(fb.deleteDoc(fb.doc(fb.db,col,id)))}})}
 async function save(){if(!ADM)return toast('Hanya admin yang dapat mengubah data',1);
- try{P.forEach(p=>{if(!p.id)p.id=rid('p')});A.forEach(a=>{if(!a.id)a.id=rid('act_')});const ops=[];sync('kegiatan',A,last.k,ops);sync('petugas',P,last.p,ops);await Promise.all(ops)}
+ try{P.forEach(p=>{if(!p.id)p.id=rid('p')});A.forEach(a=>{if(!a.id)a.id=rid('act_')});const ops=[];sync('kegiatan',A,last.k,ops);sync('petugas',P,last.p,ops);await Promise.all(ops);await publish()}
  catch(e){toast('Gagal menyimpan ke server ('+(e.code||e.message)+')',1)}}
 function listen(){let n=0;const col=(name,fn)=>{let first=1;unsubs.push(fb.onSnapshot(fb.collection(fb.db,name),sn=>{fn(sn.docs.map(d=>({...d.data(),id:d.id})));if(first){first=0;n++}if(n>=2){ready=true;render()}},er=>toast('Gagal membaca data ('+er.code+')',1)))};
  col('kegiatan',l=>{A=l;A.forEach(a=>a.petugas=a.petugas||[]);last.k={};A.forEach(a=>last.k[a.id]=JSON.stringify(a))});
  col('petugas',l=>{P=l;pSort();last.p={};P.forEach(p=>last.p[p.id]=JSON.stringify(p))})}
 $('lf').onsubmit=async e=>{e.preventDefault();if(!fb.auth)return toast('Menyambung ke server, coba lagi sebentar…',1);
  try{await fb.signIn(fb.auth,$('lu').value.trim(),$('lp').value)}catch(er){toast(er.code=='auth/network-request-failed'?'Tidak ada koneksi internet':'Email atau password salah',1)}};
+/* ---------- DASHBOARD PUBLIK ---------- */
+const PUB=location.hash==='#publik';let PA=[],PU='',PM='',pch={};
+window.onhashchange=()=>location.reload();
+if(PUB){$('login').classList.add('hidden');$('pub').classList.remove('hidden');$('pubMain').innerHTML='<p class="text-center text-gray-400 py-20"><i class="fa-solid fa-spinner fa-spin"></i> Memuat data…</p>'}
+const pubData=()=>({updated:new Date().toISOString(),k:A.filter(a=>a.tanggal).sort((x,y)=>y.tanggal.localeCompare(x.tanggal)).slice(0,800).map(a=>({t:a.tanggal,n:a.nama||'',p:a.tempat||'',c:a.kategori||'Lainnya',h:num(a.hadir),v:num(a.konversi),r:num(a.reach),m:num(a.media),o:num(a.konten),w:num(a.views)}))});
+async function publish(){if(!ADM||!fb.db)return;try{await fb.setDoc(fb.doc(fb.db,'publik','ringkasan'),pubData())}catch(e){toast('Gagal memperbarui dashboard publik ('+(e.code||e.message)+')',1)}}
+async function sharePub(){await publish();const u=location.origin+location.pathname+'#publik';
+ try{await navigator.clipboard.writeText(u);toast('Dashboard publik diperbarui. Link disalin.')}catch(e){prompt('Salin link dashboard publik:',u)}}
+function listenPub(){unsubs.push(fb.onSnapshot(fb.doc(fb.db,'publik','ringkasan'),sn=>{const d=sn.exists()?sn.data():{};PA=d.k||[];PU=d.updated||'';pubRender()},er=>{$('pubMain').innerHTML='<p class="text-center text-red-500 py-20">Gagal memuat dashboard ('+esc(er.code)+'). Periksa Rules Firestore.</p>'}))}
+function pubRender(){Object.values(pch).forEach(c=>c.destroy());pch={};
+ const ks=[...new Set(PA.map(a=>mk(a.t)).filter(Boolean))].sort().reverse();if(PM&&!ks.includes(PM))PM='';
+ $('pMsel').innerHTML='<option value="">Semua bulan</option>'+ks.map(k=>`<option value="${k}" ${k==PM?'selected':''}>${mname(k)}</option>`).join('');
+ $('pUpd').textContent=PU?'· diperbarui '+new Date(PU).toLocaleString('id-ID',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+ if(!PA.length){$('pubMain').innerHTML='<div class="card p-12 text-center text-gray-400"><i class="fa-regular fa-folder-open text-3xl mb-2"></i><p>Belum ada data yang diterbitkan.</p></div>';return}
+ const l=PA.filter(a=>!PM||mk(a.t)==PM).sort((x,y)=>y.t.localeCompare(x.t)),S=k=>l.reduce((z,a)=>z+num(a[k]),0),h=S('h'),v=S('v');
+ $('pubMain').innerHTML=`<div class="fi"><div class="mb-4"><h2 class="text-xl font-bold">Ringkasan Kegiatan</h2><p class="text-sm text-gray-500">${PM?mname(PM):'Seluruh periode'}</p></div>
+ <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
+ ${kpi('fa-calendar-check','Total Kegiatan',l.length)}${kpi('fa-user-group','Peserta Hadir',h.toLocaleString('id-ID'))}${kpi('fa-user-check','Pasien Terkonversi',v.toLocaleString('id-ID'),'konversi '+pct(v,h)+'% dari hadir')}${kpi('fa-eye','Jangkauan',S('r').toLocaleString('id-ID'),'orang terpapar')}
+ ${kpi('fa-newspaper','Publikasi Media',S('m').toLocaleString('id-ID'))}${kpi('fa-photo-film','Jumlah Konten',S('o').toLocaleString('id-ID'))}${kpi('fa-heart','Views / Engagement',S('w').toLocaleString('id-ID'))}${kpi('fa-tags','Jenis Kegiatan',new Set(l.map(a=>a.c)).size)}
+ </div>
+ <div class="grid lg:grid-cols-2 gap-3 mb-3">
+ <div class="card p-4"><p class="font-semibold text-sm mb-2">Peserta Hadir vs Pasien Terkonversi per Bulan</p><div class="h-64"><canvas id="p1"></canvas></div></div>
+ <div class="card p-4"><p class="font-semibold text-sm mb-2">Jangkauan &amp; Jumlah Kegiatan per Bulan</p><div class="h-64"><canvas id="p2"></canvas></div></div>
+ <div class="card p-4"><p class="font-semibold text-sm mb-2">Kegiatan per Jenis</p><div class="h-64"><canvas id="p3"></canvas></div></div>
+ <div class="card tw !max-h-[22rem]"><table class="tb w-full"><tr><th>Tanggal</th><th>Kegiatan</th><th>Tempat</th><th>Hadir</th></tr>${l.slice(0,30).map(a=>`<tr><td class="whitespace-nowrap">${fd(a.t)}</td><td class="font-medium">${esc(a.n)}<div class="text-[11px] text-gray-400">${esc(a.c)}</div></td><td>${esc(a.p)}</td><td>${num(a.h)}</td></tr>`).join('')||'<tr><td colspan="4" class="text-gray-400">Tidak ada kegiatan.</td></tr>'}</table></div>
+ </div></div>`;
+ if(typeof Chart=='undefined')return;
+ const g={};PA.forEach(a=>{if(a.t)(g[mk(a.t)]=g[mk(a.t)]||[]).push(a)});const m=Object.keys(g).sort(),lb=m.map(mname),by=k=>m.map(x=>g[x].reduce((z,a)=>z+num(a[k]),0));
+ const ch=(id,cfg)=>{cfg.options={...cfg.options,responsive:true,maintainAspectRatio:false};pch[id]=new Chart($(id),cfg)};
+ ch('p1',{data:{labels:lb,datasets:[{type:'bar',label:'Hadir',data:by('h'),backgroundColor:'#93c5fd'},{type:'bar',label:'Terkonversi',data:by('v'),backgroundColor:'#00837B'}]}});
+ ch('p2',{data:{labels:lb,datasets:[{type:'bar',label:'Jangkauan',data:by('r'),backgroundColor:'#c4b5fd'},{type:'line',label:'Jumlah kegiatan',data:m.map(x=>g[x].length),borderColor:'#00A89D',yAxisID:'y1',tension:.3}]},options:{scales:{y1:{position:'right',grid:{drawOnChartArea:false},ticks:{precision:0}}}}});
+ const kt={};PA.forEach(a=>{kt[a.c]=(kt[a.c]||0)+1});
+ ch('p3',{type:'doughnut',data:{labels:Object.keys(kt),datasets:[{data:Object.values(kt),backgroundColor:['#00A89D','#00837B','#C2D500','#f59e0b','#60a5fa','#a78bfa','#f472b6','#94a3b8']}]},options:{plugins:{legend:{position:'right'}}}})}
 function logout(){fb.signOut(fb.auth)}
 (async()=>{try{const b='https://www.gstatic.com/firebasejs/13.5.1/firebase-';
  const [a,au,fs]=await Promise.all(['app','auth','firestore'].map(n=>import(b+n+'.js')));
  const ap=a.initializeApp(FIREBASE_CONFIG);
  Object.assign(fb,{auth:au.getAuth(ap),db:fs.getFirestore(ap),signIn:au.signInWithEmailAndPassword,signOut:au.signOut,setDoc:fs.setDoc,deleteDoc:fs.deleteDoc,doc:fs.doc,collection:fs.collection,onSnapshot:fs.onSnapshot});
  au.onAuthStateChanged(fb.auth,u=>{unsubs.forEach(f=>f());unsubs=[];ready=false;
+  if(PUB){$('app').classList.add('hidden');$('login').classList.add('hidden');$('pub').classList.remove('hidden');listenPub();return}
   if(!u){$('app').classList.add('hidden');$('login').classList.remove('hidden');return}
   ADM=(u.email||'').toLowerCase()===ADMIN_EMAIL.toLowerCase();document.body.classList.toggle('viewer',!ADM);
   $('un').textContent=u.email+(ADM?' (Admin)':' (Viewer)');$('login').classList.add('hidden');$('app').classList.remove('hidden');render();listen();toast('Selamat datang!')})
