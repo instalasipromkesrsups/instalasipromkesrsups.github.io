@@ -32,6 +32,8 @@ body{font-family:Inter,'Segoe UI',sans-serif;background:#f8fafc;color:#1f2937}
 .fi{animation:fi .25s}
 .viewer .adm{display:none!important}
 .editor .ao{display:none!important}
+.hb{display:none;margin-left:.4rem}
+@media(min-width:1536px){.hb{display:inline}}
 .tw{max-height:calc(100vh - 230px);min-height:200px;overflow:auto}
 .tw th{position:sticky;top:0;z-index:5;box-shadow:0 1px 0 #e5e7eb}
 .tw tr.tot td{position:sticky;bottom:0;background:#f9fafb;box-shadow:0 -1px 0 #e5e7eb}
@@ -70,16 +72,21 @@ body{font-family:Inter,'Segoe UI',sans-serif;background:#f8fafc;color:#1f2937}
 <!-- APP -->
 <div id="app" class="hidden min-h-screen">
   <header class="bg-white border-b sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 pt-3 flex flex-wrap items-center gap-3 justify-between">
-      <div class="flex items-center gap-3">
-        <img src="IMG-20260719-WA0017.jpg" class="h-9" onerror="this.remove()">
-        <div class="leading-tight"><p class="font-bold text-sm">Instalasi Promosi Kesehatan</p><p class="text-[11px] text-gray-500">RS Kemenkes Surabaya</p></div>
+    <div class="max-w-7xl mx-auto px-4 py-2 flex flex-wrap md:flex-nowrap items-center gap-x-3 gap-y-2 justify-between">
+      <div class="flex items-center gap-2.5 shrink-0">
+        <img src="IMG-20260719-WA0017.jpg" class="h-8" onerror="this.remove()">
+        <div class="leading-tight"><p class="font-bold text-[13px] whitespace-nowrap">Instalasi Promosi Kesehatan</p><p class="text-[10px] text-gray-500 whitespace-nowrap">RS Kemenkes Surabaya</p></div>
       </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <select id="mSel" class="inp !w-auto" onchange="M=this.value;render()"></select>
-        <button class="btn b2" onclick="xl()" title="Laporan kegiatan bulanan: Date, Activity, Client Name, Actual, Cost, Photo"><i class="fa-solid fa-file-excel text-green-600"></i> Excel</button>
-        <button class="btn b2" onclick="wd()" title="Unduh Word"><i class="fa-solid fa-file-word text-blue-600"></i> Word</button>
-        <span class="text-xs text-gray-500 hidden md:inline"><i class="fa-solid fa-circle-user text-[#00A89D]"></i> <b id="un"></b></span><button class="btn b2" onclick="backup()" title="Backup data (unduh .json)"><i class="fa-solid fa-cloud-arrow-down text-[#00837B]"></i> Backup</button><button class="btn b2 adm ao" onclick="$('rf').click()" title="Restore dari file backup"><i class="fa-solid fa-cloud-arrow-up text-[#00837B]"></i> Restore</button><input type="file" id="rf" accept=".json,application/json" class="hidden" onchange="restore(this)"><button class="btn b1 adm" onclick="openForm()"><i class="fa-solid fa-plus"></i> Kegiatan</button><button class="btn b2 adm" onclick="sharePub()" title="Terbitkan dan salin link dashboard publik"><i class="fa-solid fa-globe text-[#00837B]"></i> Publik</button><button class="btn b2" onclick="logout()" title="Keluar"><i class="fa-solid fa-right-from-bracket"></i></button>
+      <div class="flex items-center gap-1.5 md:flex-nowrap flex-wrap">
+        <select id="mSel" class="inp !w-auto !py-1.5 !text-xs" onchange="M=this.value;render()" title="Filter bulan"></select>
+        <button class="btn b2 !px-2.5" onclick="xl()" title="Excel: laporan kegiatan bulanan (Date, Activity, Client Name, Actual, Cost, Photo)"><i class="fa-solid fa-file-excel text-green-600"></i><span class="hb">Excel</span></button>
+        <button class="btn b2 !px-2.5" onclick="wd()" title="Word: laporan kegiatan bulanan"><i class="fa-solid fa-file-word text-blue-600"></i><span class="hb">Word</span></button>
+        <button class="btn b2 !px-2.5" onclick="backup()" title="Backup data (unduh .json)"><i class="fa-solid fa-cloud-arrow-down text-[#00837B]"></i><span class="hb">Backup</span></button>
+        <button class="btn b2 adm ao !px-2.5" onclick="$('rf').click()" title="Restore dari file backup"><i class="fa-solid fa-cloud-arrow-up text-[#00837B]"></i><span class="hb">Restore</span></button><input type="file" id="rf" accept=".json,application/json" class="hidden" onchange="restore(this)">
+        <button class="btn b2 adm !px-2.5" onclick="sharePub()" title="Terbitkan dan salin link dashboard publik"><i class="fa-solid fa-globe text-[#00837B]"></i><span class="hb">Publik</span></button>
+        <button class="btn b1 adm" onclick="openForm()" title="Tambah kegiatan baru"><i class="fa-solid fa-plus"></i> Kegiatan</button>
+        <span id="unw" class="text-xs text-gray-600 inline-flex items-center gap-1 px-1 max-w-[190px] 2xl:max-w-[290px]" title=""><i class="fa-solid fa-circle-user text-[#00A89D] text-lg"></i><b id="un" class="hidden 2xl:inline truncate font-medium"></b></span>
+        <button class="btn b2 !px-2.5" onclick="logout()" title="Keluar"><i class="fa-solid fa-right-from-bracket"></i></button>
       </div>
     </div>
     <nav class="max-w-7xl mx-auto px-4 mt-2 flex overflow-x-auto">
@@ -236,7 +243,7 @@ function logout(){fb.signOut(fb.auth)}
   if(PUB){$('app').classList.add('hidden');$('login').classList.add('hidden');$('pub').classList.remove('hidden');listenPub();return}
   if(!u){$('app').classList.add('hidden');$('login').classList.remove('hidden');return}
   const em=(u.email||'').toLowerCase();ADM=em===ADMIN_EMAIL.toLowerCase();EDT=ADM||EDITOR_EMAILS.some(x=>x.toLowerCase()===em);document.body.classList.toggle('viewer',!EDT);document.body.classList.toggle('editor',EDT&&!ADM);
-  $('un').textContent=u.email+(ADM?' (Admin)':EDT?' (Editor)':' (Viewer)');$('login').classList.add('hidden');$('app').classList.remove('hidden');render();listen();toast('Selamat datang!')})
+  $('un').textContent=u.email+(ADM?' (Admin)':EDT?' (Editor)':' (Viewer)');$('unw').title=$('un').textContent;$('login').classList.add('hidden');$('app').classList.remove('hidden');render();listen();toast('Selamat datang!')})
 }catch(e){toast('Gagal memuat Firebase. Cek koneksi internet.',1)}})();
 const mig=()=>{const n=ld('promkes_activities').length;return ADM&&n&&!localStorage.promkes_migrated?`<div class="card p-4 mb-4 bg-teal-50 border-teal-200 flex flex-wrap items-center justify-between gap-2 text-sm"><span>Ditemukan <b>${n}</b> kegiatan lama di browser ini.</span><button class="btn b1" onclick="migrasi()">Pindahkan ke Firebase</button></div>`:''};
 async function migrasi(){const oa=ld('promkes_activities'),op=ld('promkes_petugas');if(!confirm(`Pindahkan ${oa.length} kegiatan dan ${op.length} petugas dari browser ini ke Firebase?`))return;
