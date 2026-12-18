@@ -30,6 +30,7 @@ body{font-family:Inter,'Segoe UI',sans-serif;background:#f8fafc;color:#1f2937}
 #toast.show{opacity:1}
 @keyframes fi{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .fi{animation:fi .25s}
+.viewer .adm{display:none!important}
 </style>
 </head>
 <body>
@@ -45,8 +46,8 @@ body{font-family:Inter,'Segoe UI',sans-serif;background:#f8fafc;color:#1f2937}
     <form id="lf" class="w-full max-w-sm space-y-5">
       <img src="IMG-20260719-WA0017.jpg" class="w-44 mx-auto md:mx-0" onerror="this.remove()">
       <div><h2 class="text-3xl font-bold">Selamat Datang</h2><p class="text-sm text-gray-500 mt-1">Sistem Manajemen Promosi Kesehatan<br>RS Kemenkes Surabaya</p></div>
-      <input id="lu" required class="inp" placeholder="NIP (tanpa spasi)">
-      <input type="password" id="lp" required class="inp" placeholder="Password">
+      <input id="lu" type="email" required class="inp" placeholder="Email" autocomplete="username">
+      <input type="password" id="lp" required class="inp" placeholder="Password" autocomplete="current-password">
       <button class="btn b1 w-full justify-center py-3">Masuk <i class="fa-solid fa-arrow-right-to-bracket"></i></button>
       <p class="text-xs text-center text-gray-400">© 2026 RS Kemenkes Surabaya</p>
     </form>
@@ -65,7 +66,7 @@ body{font-family:Inter,'Segoe UI',sans-serif;background:#f8fafc;color:#1f2937}
         <select id="mSel" class="inp !w-auto" onchange="M=this.value;render()"></select>
         <button class="btn b2" onclick="xl()" title="Unduh Excel (dengan foto)"><i class="fa-solid fa-file-excel text-green-600"></i> Excel</button>
         <button class="btn b2" onclick="wd()" title="Unduh Word"><i class="fa-solid fa-file-word text-blue-600"></i> Word</button>
-        <span class="text-xs text-gray-500 hidden md:inline"><i class="fa-solid fa-circle-user text-[#00A89D]"></i> <b id="un"></b></span><button class="btn b2" onclick="backup()" title="Backup data (unduh .json)"><i class="fa-solid fa-cloud-arrow-down text-[#00837B]"></i> Backup</button><button class="btn b2" onclick="$('rf').click()" title="Restore dari file backup"><i class="fa-solid fa-cloud-arrow-up text-[#00837B]"></i> Restore</button><input type="file" id="rf" accept=".json,application/json" class="hidden" onchange="restore(this)"><button class="btn b1" onclick="openForm()"><i class="fa-solid fa-plus"></i> Kegiatan</button>
+        <span class="text-xs text-gray-500 hidden md:inline"><i class="fa-solid fa-circle-user text-[#00A89D]"></i> <b id="un"></b></span><button class="btn b2" onclick="backup()" title="Backup data (unduh .json)"><i class="fa-solid fa-cloud-arrow-down text-[#00837B]"></i> Backup</button><button class="btn b2 adm" onclick="$('rf').click()" title="Restore dari file backup"><i class="fa-solid fa-cloud-arrow-up text-[#00837B]"></i> Restore</button><input type="file" id="rf" accept=".json,application/json" class="hidden" onchange="restore(this)"><button class="btn b1 adm" onclick="openForm()"><i class="fa-solid fa-plus"></i> Kegiatan</button><button class="btn b2" onclick="logout()" title="Keluar"><i class="fa-solid fa-right-from-bracket"></i></button>
       </div>
     </div>
     <nav class="max-w-7xl mx-auto px-4 mt-2 flex overflow-x-auto">
@@ -112,8 +113,8 @@ body{font-family:Inter,'Segoe UI',sans-serif;background:#f8fafc;color:#1f2937}
       </div>
     </div>
     <div class="text-sm">
-      <p class="font-medium mb-1">Foto Kegiatan (satu foto)</p>
-      <div class="flex items-center gap-3"><input type="file" id="f_foto" accept="image/*" class="text-xs"><img id="f_prev" class="h-16 rounded hidden"><button type="button" id="f_del" class="text-xs text-red-500 hidden" onclick="foto='';prev()">Hapus foto</button></div>
+      <p class="font-medium mb-1">Foto Kegiatan (satu foto: unggah, atau tempel link G-Drive)</p>
+      <div class="flex items-center gap-3"><input type="file" id="f_foto" accept="image/*" class="text-xs"><img id="f_prev" class="h-16 rounded hidden"><button type="button" id="f_del" class="text-xs text-red-500 hidden" onclick="foto='';prev()">Hapus foto</button></div><input id="f_fl" type="url" class="inp mt-2" placeholder="Atau link foto G-Drive (akses: siapa saja yang memiliki link)">
     </div>
     <div class="text-sm">
       <p class="font-medium mb-1">Petugas Pelaksana</p>
@@ -142,26 +143,51 @@ const today=new Date().toISOString().slice(0,10);
 const url=u=>/^https?:\/\//i.test(u||'')?esc(u):'';
 const lk=(u,ic,t)=>url(u)?`<a href="${url(u)}" target="_blank" rel="noopener" class="text-xs text-[#00837B] hover:underline mr-3 whitespace-nowrap"><i class="${ic}"></i> ${t}</a>`:`<span class="text-xs text-gray-300 mr-3 whitespace-nowrap"><i class="${ic}"></i> ${t}</span>`;
 const ld=k=>{try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(e){return[]}};
-let A=ld('promkes_activities'),P=ld('promkes_petugas'),tab='dash',M='',stf='all',q='',pg=[],editId=null,foto='',charts={};
+let A=[],P=[],tab='dash',M='',stf='all',q='',pg=[],editId=null,foto='',charts={};
 A.forEach(a=>{a.petugas=a.petugas||[]});
-const save=()=>{try{localStorage.setItem('promkes_activities',JSON.stringify(A));localStorage.setItem('promkes_petugas',JSON.stringify(P))}catch(e){toast('Penyimpanan penuh. Hapus foto lama.',1)}};
 function toast(m,err){const t=$('toast');t.textContent=m;t.style.background=err?'#EF4444':'#00A89D';t.className='show';setTimeout(()=>t.className='',2800)}
 const list=()=>A.filter(a=>(!M||mk(a.tanggal)==M)&&(!q||(a.nama+a.tempat+(a.klien||'')+a.petugas.map(p=>p.nama).join(' ')).toLowerCase().includes(q))).sort((x,y)=>y.tanggal.localeCompare(x.tanggal));
 function tot(l){const c=sum(l,'cost'),r=sum(l,'revenue'),h=sum(l,'hadir'),k=sum(l,'konversi');return{c,r,h,k,p:r-c,roi:c?Math.round((r-c)/c*100):0,cr:pct(k,h),cpp:k?c/k:0,n:l.length,nst:l.filter(a=>!hasST(a)).length}}
 const kpi=(i,l,v,s='')=>`<div class="card p-4"><div class="text-xs text-gray-500"><i class="fa-solid ${i} text-[#00A89D] mr-1"></i>${l}</div><div class="text-xl font-bold mt-1">${v}</div><div class="text-[11px] text-gray-400 min-h-[1rem]">${s}</div></div>`;
-const empty=()=>`<div class="card p-12 text-center text-gray-400"><i class="fa-regular fa-folder-open text-3xl mb-2"></i><p>Belum ada kegiatan pada filter ini.</p><button class="btn b1 mt-3" onclick="openForm()">Tambah Kegiatan</button></div>`;
+const empty=()=>`<div class="card p-12 text-center text-gray-400"><i class="fa-regular fa-folder-open text-3xl mb-2"></i><p>Belum ada kegiatan pada filter ini.</p><button class="btn b1 mt-3 adm" onclick="openForm()">Tambah Kegiatan</button></div>`;
 const search=()=>`<input class="inp md:w-72" placeholder="Cari kegiatan, klien, petugas..." value="${esc(q)}" oninput="q=this.value.toLowerCase();render(1)">`;
 
 /* ---------- LOGIN & NAV ---------- */
-const USER={nama:'Hamidah Indrihapsari',hash:'128e8da1c43c467c49fca5c928cb828235704e69392a2d499bd48e715151c7b5',pw:'16f9787ed788d1259370bde01b628b6e94110db324c3248648bc8267f160cf4a'};
-const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
-$('lf').onsubmit=async e=>{e.preventDefault();const u=$('lu').value.trim().replace(/\s/g,'');
- if(await sha(u)!==USER.hash)return toast('Username / NIP tidak dikenali',1);
- if(await sha(u+':'+$('lp').value)!==USER.pw)return toast('Password salah',1);
- $('login').classList.add('hidden');$('app').classList.remove('hidden');$('un').textContent=USER.nama;toast('Selamat datang, '+USER.nama+'!');render()};
+/* ---------- FIREBASE ---------- */
+const FIREBASE_CONFIG={apiKey:"AIzaSyDdoYjxKOXqJ_7tp-DSPmvK_8IwoRZBWSc",authDomain:"kegiatan-promkes-rsups.firebaseapp.com",projectId:"kegiatan-promkes-rsups",storageBucket:"kegiatan-promkes-rsups.firebasestorage.app",messagingSenderId:"465828852817",appId:"1:465828852817:web:0bf7f81fb5f5e0c595b470"};
+const ADMIN_EMAIL='indrihamidah@gmail.com'; // email admin (harus sama dengan di Firestore Rules)
+const fb={};let ADM=false,ready=false,unsubs=[],last={k:{},p:{}};
+const rid=x=>x+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function sync(col,arr,lm,ops){const seen={};arr.forEach(o=>{seen[o.id]=1;const j=JSON.stringify(o);if(lm[o.id]!==j){lm[o.id]=j;const d=JSON.parse(j);delete d.id;ops.push(fb.setDoc(fb.doc(fb.db,col,o.id),d))}});
+ Object.keys(lm).forEach(id=>{if(!seen[id]){delete lm[id];ops.push(fb.deleteDoc(fb.doc(fb.db,col,id)))}})}
+async function save(){if(!ADM)return toast('Hanya admin yang dapat mengubah data',1);
+ try{P.forEach(p=>{if(!p.id)p.id=rid('p')});A.forEach(a=>{if(!a.id)a.id=rid('act_')});const ops=[];sync('kegiatan',A,last.k,ops);sync('petugas',P,last.p,ops);await Promise.all(ops)}
+ catch(e){toast('Gagal menyimpan ke server ('+(e.code||e.message)+')',1)}}
+function listen(){let n=0;const col=(name,fn)=>{let first=1;unsubs.push(fb.onSnapshot(fb.collection(fb.db,name),sn=>{fn(sn.docs.map(d=>({...d.data(),id:d.id})));if(first){first=0;n++}if(n>=2){ready=true;render()}},er=>toast('Gagal membaca data ('+er.code+')',1)))};
+ col('kegiatan',l=>{A=l;A.forEach(a=>a.petugas=a.petugas||[]);last.k={};A.forEach(a=>last.k[a.id]=JSON.stringify(a))});
+ col('petugas',l=>{P=l;pSort();last.p={};P.forEach(p=>last.p[p.id]=JSON.stringify(p))})}
+$('lf').onsubmit=async e=>{e.preventDefault();if(!fb.auth)return toast('Menyambung ke server, coba lagi sebentar…',1);
+ try{await fb.signIn(fb.auth,$('lu').value.trim(),$('lp').value)}catch(er){toast(er.code=='auth/network-request-failed'?'Tidak ada koneksi internet':'Email atau password salah',1)}};
+function logout(){fb.signOut(fb.auth)}
+(async()=>{try{const b='https://www.gstatic.com/firebasejs/13.5.1/firebase-';
+ const [a,au,fs]=await Promise.all(['app','auth','firestore'].map(n=>import(b+n+'.js')));
+ const ap=a.initializeApp(FIREBASE_CONFIG);
+ Object.assign(fb,{auth:au.getAuth(ap),db:fs.getFirestore(ap),signIn:au.signInWithEmailAndPassword,signOut:au.signOut,setDoc:fs.setDoc,deleteDoc:fs.deleteDoc,doc:fs.doc,collection:fs.collection,onSnapshot:fs.onSnapshot});
+ au.onAuthStateChanged(fb.auth,u=>{unsubs.forEach(f=>f());unsubs=[];ready=false;
+  if(!u){$('app').classList.add('hidden');$('login').classList.remove('hidden');return}
+  ADM=(u.email||'').toLowerCase()===ADMIN_EMAIL.toLowerCase();document.body.classList.toggle('viewer',!ADM);
+  $('un').textContent=u.email+(ADM?' (Admin)':' (Viewer)');$('login').classList.add('hidden');$('app').classList.remove('hidden');render();listen();toast('Selamat datang!')})
+}catch(e){toast('Gagal memuat Firebase. Cek koneksi internet.',1)}})();
+const mig=()=>{const n=ld('promkes_activities').length;return ADM&&n&&!localStorage.promkes_migrated?`<div class="card p-4 mb-4 bg-teal-50 border-teal-200 flex flex-wrap items-center justify-between gap-2 text-sm"><span>Ditemukan <b>${n}</b> kegiatan lama di browser ini.</span><button class="btn b1" onclick="migrasi()">Pindahkan ke Firebase</button></div>`:''};
+async function migrasi(){const oa=ld('promkes_activities'),op=ld('promkes_petugas');if(!confirm(`Pindahkan ${oa.length} kegiatan dan ${op.length} petugas dari browser ini ke Firebase?`))return;
+ oa.forEach(a=>{if(!A.some(x=>x.id==a.id)){a.petugas=a.petugas||[];A.push(a)}});op.forEach(p=>{if(!P.some(x=>x.nama.toLowerCase()==p.nama.toLowerCase()))P.push({nama:p.nama,wa:p.wa||''})});
+ await save();localStorage.promkes_migrated='1';render();toast('Data lama dipindahkan ke Firebase')}
+const gid=u=>{const m=(u||'').match(/\/d\/([\w-]+)|[?&]id=([\w-]+)/);return m?(m[1]||m[2]):''};
+const fsrc=a=>a.foto||(gid(a.fotoLink)?`https://drive.google.com/thumbnail?id=${gid(a.fotoLink)}&sz=w600`:'');
 function go(t){tab=t;render()}
 function fillMonths(){const ks=[...new Set(A.map(a=>mk(a.tanggal)).filter(Boolean))].sort().reverse();if(M&&!ks.includes(M))M='';$('mSel').innerHTML='<option value="">Semua bulan</option>'+ks.map(k=>`<option value="${k}" ${k==M?'selected':''}>${mname(k)}</option>`).join('')}
-function render(keepFocus){Object.values(charts).forEach(c=>c.destroy());charts={};fillMonths();
+function render(keepFocus){if(!ready){$('main').innerHTML='<p class="text-center text-gray-400 py-20"><i class="fa-solid fa-spinner fa-spin"></i> Memuat data…</p>';return}
+ Object.values(charts).forEach(c=>c.destroy());charts={};fillMonths();
  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.t==tab));
  $('dl').innerHTML=P.map(p=>`<option value="${esc(p.nama)}">`).join('');
  $('main').innerHTML=`<div class="fi">${({dash,st,mkt,mon:monit,ptg})[tab]()}</div>`;
@@ -172,7 +198,7 @@ function render(keepFocus){Object.values(charts).forEach(c=>c.destroy());charts=
 function dash(){const l=list(),t=tot(l);
  const need=l.filter(a=>!hasST(a)).sort((a,b)=>a.tanggal.localeCompare(b.tanggal)).slice(0,6);
  const top=l.filter(a=>num(a.cost)||num(a.revenue)).sort((a,b)=>(num(b.revenue)-num(b.cost))-(num(a.revenue)-num(a.cost))).slice(0,5);
- return `<div class="mb-4"><h2 class="text-xl font-bold">Dashboard Perkembangan Marketing</h2><p class="text-sm text-gray-500">${M?mname(M):'Seluruh periode'}: angka ringkasan mengikuti filter bulan; grafik tren menampilkan semua bulan.</p></div>
+ return `${mig()}<div class="mb-4"><h2 class="text-xl font-bold">Dashboard Perkembangan Marketing</h2><p class="text-sm text-gray-500">${M?mname(M):'Seluruh periode'}: angka ringkasan mengikuti filter bulan; grafik tren menampilkan semua bulan.</p></div>
  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
  ${kpi('fa-calendar-check','Total Kegiatan',t.n,`${t.n-t.nst} sudah / ${t.nst} belum surat tugas`)}
  ${kpi('fa-coins','Total Cost',rp(t.c))}
@@ -210,8 +236,8 @@ function st(){const all=list(),b=all.filter(a=>!hasST(a)).length;let l=all;
  <p class="text-sm text-gray-600 mt-2"><i class="fa-regular fa-calendar w-4"></i> ${fd(a.tanggal)} &nbsp;<i class="fa-solid fa-location-dot w-4"></i> ${esc(a.tempat)}</p>
  ${a.klien?`<p class="text-xs text-gray-500 mt-1"><i class="fa-solid fa-handshake w-4"></i> ${esc(a.klien)}</p>`:''}
  <p class="text-xs mt-2 text-gray-600"><b>Petugas:</b> ${a.petugas.length?a.petugas.map(p=>esc(p.nama)).join(', '):'<i class="text-gray-400">belum ada</i>'}</p>
- <div class="mt-2">${lk(a.suratTugas,'fa-solid fa-file-signature','Surat Tugas')}${lk(a.suratMasuk,'fa-solid fa-envelope-open-text','Permohonan')}${lk(a.laporan,'fa-solid fa-file-lines','Laporan')}${lk(a.dokumentasi,'fa-regular fa-images','Dokumentasi')}</div>
- <div class="flex justify-between items-center border-t mt-3 pt-3"><div><button class="text-gray-500 hover:text-[#00A89D] p-1" onclick="openForm('${a.id}')" title="Edit"><i class="fa-solid fa-pencil"></i></button><button class="text-gray-500 hover:text-red-500 p-1 ml-1" onclick="del('${a.id}')" title="Hapus"><i class="fa-solid fa-trash-can"></i></button></div>
+ ${fsrc(a)?`<img src="${esc(fsrc(a))}" loading="lazy" referrerpolicy="no-referrer" class="h-24 rounded-lg mt-2 object-cover" onerror="this.remove()">`:''}<div class="mt-2">${lk(a.suratTugas,'fa-solid fa-file-signature','Surat Tugas')}${lk(a.suratMasuk,'fa-solid fa-envelope-open-text','Permohonan')}${lk(a.laporan,'fa-solid fa-file-lines','Laporan')}${lk(a.dokumentasi,'fa-regular fa-images','Dokumentasi')}</div>
+ <div class="adm flex justify-between items-center border-t mt-3 pt-3"><div><button class="text-gray-500 hover:text-[#00A89D] p-1" onclick="openForm('${a.id}')" title="Edit"><i class="fa-solid fa-pencil"></i></button><button class="text-gray-500 hover:text-red-500 p-1 ml-1" onclick="del('${a.id}')" title="Hapus"><i class="fa-solid fa-trash-can"></i></button></div>
  <button class="btn text-white bg-[#25D366] hover:bg-[#128C7E]" onclick="wa('${a.id}')"><i class="fa-brands fa-whatsapp"></i> Kirim ke Petugas</button></div></div>`}).join('')}</div>`:empty()}`}
 
 /* ---------- MARKETING ---------- */
@@ -219,26 +245,26 @@ function mkt(){const l=list(),t=tot(l);
  return `<div class="flex flex-wrap items-end justify-between gap-3 mb-4"><div><h2 class="text-xl font-bold">Marketing: Cost &amp; Revenue</h2><p class="text-sm text-gray-500">Biaya, pendapatan, peserta hadir, dan pasien terkonversi per kegiatan.</p></div>${search()}</div>
  <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">${kpi('fa-coins','Cost',rp(t.c))}${kpi('fa-sack-dollar','Revenue',rp(t.r))}${kpi('fa-chart-line','Profit',`<span class="${t.p<0?'text-red-600':'text-green-600'}">${rp(t.p)}</span>`,'ROI '+t.roi+'%')}${kpi('fa-user-check','Konversi',t.cr+'%',t.k+' dari '+t.h+' hadir')}</div>
  ${l.length?`<div class="card overflow-x-auto"><table class="tb w-full"><tr><th>Tanggal</th><th>Kegiatan</th><th>Klien</th><th>Hadir</th><th>Konversi</th><th>Conv %</th><th>Cost</th><th>Revenue</th><th>Profit</th><th>ROI</th><th></th></tr>
- ${l.map(a=>{const c=num(a.cost),r=num(a.revenue),p=r-c;return `<tr><td class="whitespace-nowrap">${fd(a.tanggal)}</td><td class="font-medium min-w-[180px]">${esc(a.nama)}<div class="text-[11px] text-gray-400">${esc(a.kategori||'')}</div></td><td>${esc(a.klien||'-')}</td><td>${num(a.hadir)}${num(a.target)?`<span class="text-gray-400">/${num(a.target)}</span>`:''}</td><td>${num(a.konversi)}</td><td>${pct(num(a.konversi),num(a.hadir))}%</td><td class="whitespace-nowrap">${rp(c)}</td><td class="whitespace-nowrap">${rp(r)}</td><td class="whitespace-nowrap font-semibold ${p<0?'text-red-600':'text-green-600'}">${rp(p)}</td><td>${c?Math.round(p/c*100)+'%':'-'}</td><td><button class="text-gray-500 hover:text-[#00A89D]" onclick="openForm('${a.id}')"><i class="fa-solid fa-pencil"></i></button></td></tr>`}).join('')}
+ ${l.map(a=>{const c=num(a.cost),r=num(a.revenue),p=r-c;return `<tr><td class="whitespace-nowrap">${fd(a.tanggal)}</td><td class="font-medium min-w-[180px]">${esc(a.nama)}<div class="text-[11px] text-gray-400">${esc(a.kategori||'')}</div></td><td>${esc(a.klien||'-')}</td><td>${num(a.hadir)}${num(a.target)?`<span class="text-gray-400">/${num(a.target)}</span>`:''}</td><td>${num(a.konversi)}</td><td>${pct(num(a.konversi),num(a.hadir))}%</td><td class="whitespace-nowrap">${rp(c)}</td><td class="whitespace-nowrap">${rp(r)}</td><td class="whitespace-nowrap font-semibold ${p<0?'text-red-600':'text-green-600'}">${rp(p)}</td><td>${c?Math.round(p/c*100)+'%':'-'}</td><td><button class="adm text-gray-500 hover:text-[#00A89D]" onclick="openForm('${a.id}')"><i class="fa-solid fa-pencil"></i></button></td></tr>`}).join('')}
  <tr class="font-bold bg-gray-50"><td colspan="3">TOTAL</td><td>${t.h}</td><td>${t.k}</td><td>${t.cr}%</td><td>${rp(t.c)}</td><td>${rp(t.r)}</td><td class="${t.p<0?'text-red-600':'text-green-600'}">${rp(t.p)}</td><td>${t.roi}%</td><td></td></tr></table></div>`:empty()}`}
 
 /* ---------- MONITORING ---------- */
 function monit(){const l=list();
- const items=a=>[hasST(a),!!a.suratMasuk,!!a.laporan,!!a.dokumentasi,!!a.foto,num(a.hadir)>0&&(num(a.cost)>0||num(a.revenue)>0)];
+ const items=a=>[hasST(a),!!a.suratMasuk,!!a.laporan,!!a.dokumentasi,!!(a.foto||a.fotoLink),num(a.hadir)>0&&(num(a.cost)>0||num(a.revenue)>0)];
  const ic=v=>v?'<i class="fa-solid fa-circle-check text-green-500"></i>':'<i class="fa-regular fa-circle text-gray-300"></i>';
  return `<div class="flex flex-wrap items-end justify-between gap-3 mb-4"><div><h2 class="text-xl font-bold">Monitoring Kelengkapan</h2><p class="text-sm text-gray-500">Pantau dokumen dan data setiap kegiatan agar tidak ada yang terlewat.</p></div>${search()}</div>
  ${l.length?`<div class="card overflow-x-auto"><table class="tb w-full"><tr><th>Tanggal</th><th>Kegiatan</th><th class="text-center">Surat Tugas</th><th class="text-center">Permohonan</th><th class="text-center">Laporan</th><th class="text-center">Dokumentasi</th><th class="text-center">Foto</th><th class="text-center">Data Hasil</th><th>Kelengkapan</th></tr>
  ${l.map(a=>{const it=items(a),n=it.filter(Boolean).length,p=Math.round(n/6*100);const late=a.tanggal<today&&!a.laporan;
  return `<tr><td class="whitespace-nowrap">${fd(a.tanggal)}<div class="text-[11px] ${a.tanggal>today?'text-blue-500':'text-gray-400'}">${a.tanggal>today?'akan datang':'selesai'}</div></td><td class="font-medium min-w-[180px]">${esc(a.nama)}${late?'<div class="text-[11px] text-red-500">Laporan belum dibuat</div>':''}</td>
- ${it.map(v=>`<td class="text-center">${ic(v)}</td>`).join('')}<td class="min-w-[120px]"><div class="h-2 bg-gray-100 rounded-full"><div class="h-2 rounded-full ${p==100?'bg-green-500':p>=50?'bg-[#00A89D]':'bg-amber-400'}" style="width:${p}%"></div></div><span class="text-[11px] text-gray-500">${p}%</span> <button class="text-gray-400 hover:text-[#00A89D] ml-2" onclick="openForm('${a.id}')"><i class="fa-solid fa-pencil"></i></button></td></tr>`}).join('')}</table></div>`:empty()}`}
+ ${it.map(v=>`<td class="text-center">${ic(v)}</td>`).join('')}<td class="min-w-[120px]"><div class="h-2 bg-gray-100 rounded-full"><div class="h-2 rounded-full ${p==100?'bg-green-500':p>=50?'bg-[#00A89D]':'bg-amber-400'}" style="width:${p}%"></div></div><span class="text-[11px] text-gray-500">${p}%</span> <button class="adm text-gray-400 hover:text-[#00A89D] ml-2" onclick="openForm('${a.id}')"><i class="fa-solid fa-pencil"></i></button></td></tr>`}).join('')}</table></div>`:empty()}`}
 
 /* ---------- PETUGAS ---------- */
 let pe=-1;
 function ptg(){return `<h2 class="text-xl font-bold mb-1">Database Petugas</h2><p class="text-sm text-gray-500 mb-4">Tambah, ubah, atau hapus petugas. Perubahan nama/nomor WA ikut diperbarui di semua kegiatan.</p>
- <div class="card p-3 mb-3 flex flex-wrap gap-2"><input id="pn_n" class="inp md:!w-64" placeholder="Nama petugas baru"><input id="pn_w" class="inp md:!w-56" placeholder="No WA (628...)"><button class="btn b1" onclick="pAdd()"><i class="fa-solid fa-plus"></i> Tambah</button></div>
+ <div class="adm card p-3 mb-3 flex flex-wrap gap-2"><input id="pn_n" class="inp md:!w-64" placeholder="Nama petugas baru"><input id="pn_w" class="inp md:!w-56" placeholder="No WA (628...)"><button class="btn b1" onclick="pAdd()"><i class="fa-solid fa-plus"></i> Tambah</button></div>
  <div class="card overflow-x-auto"><table class="tb w-full"><tr><th>No</th><th>Nama</th><th>WhatsApp</th><th>Penugasan</th><th class="text-center">Aksi</th></tr>
  ${P.length?P.map((p,i)=>pe==i?`<tr class="bg-teal-50"><td>${i+1}</td><td><input id="pe_n" class="inp" value="${esc(p.nama)}"></td><td><input id="pe_w" class="inp" value="${esc(p.wa)}"></td><td></td><td class="text-center whitespace-nowrap"><button class="btn b1" onclick="pSave(${i})">Simpan</button> <button class="btn b2" onclick="pe=-1;render()">Batal</button></td></tr>`
- :`<tr><td>${i+1}</td><td class="font-medium">${esc(p.nama)}</td><td>${p.wa?`<a class="text-green-600" target="_blank" href="https://wa.me/${p.wa.replace(/\D/g,'')}"><i class="fa-brands fa-whatsapp"></i> ${esc(p.wa)}</a>`:'-'}</td><td>${A.filter(a=>a.petugas.some(x=>x.nama==p.nama)).length}</td><td class="text-center whitespace-nowrap"><button class="text-gray-500 hover:text-[#00A89D] p-1" onclick="pe=${i};render()" title="Edit"><i class="fa-solid fa-pencil"></i></button><button class="text-gray-500 hover:text-red-500 p-1 ml-1" onclick="pDel(${i})" title="Hapus"><i class="fa-solid fa-trash-can"></i></button></td></tr>`).join(''):'<tr><td colspan="5" class="text-center text-gray-400 py-6">Belum ada petugas.</td></tr>'}</table></div>`}
+ :`<tr><td>${i+1}</td><td class="font-medium">${esc(p.nama)}</td><td>${p.wa?`<a class="text-green-600" target="_blank" href="https://wa.me/${p.wa.replace(/\D/g,'')}"><i class="fa-brands fa-whatsapp"></i> ${esc(p.wa)}</a>`:'-'}</td><td>${A.filter(a=>a.petugas.some(x=>x.nama==p.nama)).length}</td><td class="text-center whitespace-nowrap"><button class="adm text-gray-500 hover:text-[#00A89D] p-1" onclick="pe=${i};render()" title="Edit"><i class="fa-solid fa-pencil"></i></button><button class="adm text-gray-500 hover:text-red-500 p-1 ml-1" onclick="pDel(${i})" title="Hapus"><i class="fa-solid fa-trash-can"></i></button></td></tr>`).join(''):'<tr><td colspan="5" class="text-center text-gray-400 py-6">Belum ada petugas.</td></tr>'}</table></div>`}
 const pSort=()=>P.sort((a,b)=>a.nama.localeCompare(b.nama));
 function pAdd(){const n=$('pn_n').value.trim(),w=$('pn_w').value.trim();if(!n)return toast('Nama petugas kosong',1);if(P.some(x=>x.nama.toLowerCase()==n.toLowerCase()))return toast('Nama sudah ada',1);P.push({nama:n,wa:w});pSort();save();render();toast('Petugas ditambahkan')}
 function pSave(i){const n=$('pe_n').value.trim(),w=$('pe_w').value.trim();if(!n)return toast('Nama kosong',1);if(P.some((x,j)=>j!=i&&x.nama.toLowerCase()==n.toLowerCase()))return toast('Nama sudah ada',1);
@@ -247,8 +273,8 @@ function pDel(i){if(confirm('Hapus '+P[i].nama+' dari database? (Riwayat penugas
 
 /* ---------- FORM ---------- */
 const V=(id,v)=>{const e=$(id);e.type=='checkbox'?e.checked=!!v:e.value=v??''};
-function openForm(id){editId=id||null;const a=A.find(x=>x.id==id)||{};$('ft').textContent=id?'Edit Kegiatan':'Input Kegiatan Baru';
- V('f_nama',a.nama);V('f_tgl',a.tanggal);V('f_tempat',a.tempat);V('f_klien',a.klien);V('f_desk',a.deskripsi);V('f_kat',a.kategori||'Penyuluhan');V('f_st',a.suratTugas);V('f_stok',hasST(a)&&!a.suratTugas);
+function openForm(id){if(!ADM)return;editId=id||null;const a=A.find(x=>x.id==id)||{};$('ft').textContent=id?'Edit Kegiatan':'Input Kegiatan Baru';
+ V('f_nama',a.nama);V('f_tgl',a.tanggal);V('f_tempat',a.tempat);V('f_klien',a.klien);V('f_desk',a.deskripsi);V('f_fl',a.fotoLink);V('f_kat',a.kategori||'Penyuluhan');V('f_st',a.suratTugas);V('f_stok',hasST(a)&&!a.suratTugas);
  V('f_sm',a.suratMasuk);V('f_lap',a.laporan);V('f_dok',a.dokumentasi);V('f_cost',a.cost);V('f_rev',a.revenue);V('f_target',a.target);V('f_hadir',a.hadir);V('f_konv',a.konversi);
  $('f_foto').value='';pg=(a.petugas||[]).map(p=>({...p}));foto=a.foto||'';renderPg();prev();$('fm').classList.remove('hidden')}
 function closeForm(){$('fm').classList.add('hidden')}
@@ -261,7 +287,7 @@ $('af').onsubmit=e=>{e.preventDefault();
  const g=id=>$(id).value.trim(),st_=g('f_st');
  const d={nama:g('f_nama'),tanggal:$('f_tgl').value,tempat:g('f_tempat'),klien:g('f_klien'),deskripsi:g('f_desk'),kategori:$('f_kat').value,suratTugas:st_,stOk:$('f_stok').checked,
   statusSuratTugas:(st_||$('f_stok').checked)?'Tersedia':'Belum Ada',suratMasuk:g('f_sm'),laporan:g('f_lap'),dokumentasi:g('f_dok'),
-  cost:num(g('f_cost')),revenue:num(g('f_rev')),target:num(g('f_target')),hadir:num(g('f_hadir')),konversi:num(g('f_konv')),foto,petugas:pg};
+  cost:num(g('f_cost')),revenue:num(g('f_rev')),target:num(g('f_target')),hadir:num(g('f_hadir')),konversi:num(g('f_konv')),foto,fotoLink:g('f_fl'),petugas:pg};
  if(d.konversi>d.hadir&&d.hadir&&!confirm('Pasien terkonversi lebih besar dari peserta hadir. Tetap simpan?'))return;
  if(editId){const i=A.findIndex(a=>a.id==editId);A[i]={...A[i],...d}}else A.push({id:'act_'+Date.now()+Math.random().toString(36).slice(2,7),createdAt:new Date().toISOString(),...d});
  pg.forEach(p=>{const x=P.find(y=>y.nama.toLowerCase()==p.nama.toLowerCase());if(x){if(p.wa)x.wa=p.wa}else P.push({nama:p.nama,wa:p.wa})});P.sort((a,b)=>a.nama.localeCompare(b.nama));
@@ -283,13 +309,13 @@ async function xl(){const l=exp();if(!l.length)return;if(typeof ExcelJS=='undefi
  ws.columns=[{header:'Date',width:14},{header:'Activity',width:40},{header:'Client Name',width:26},{header:'Actual',width:55},{header:'Cost',width:18},{header:'Photo',width:30}];
  const h=ws.getRow(1);h.font={bold:true,color:{argb:'FFFFFFFF'}};h.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF00A89D'}};h.height=22;
  l.forEach((a,i)=>{const r=ws.addRow([new Date(a.tanggal+'T00:00'),a.nama,a.klien||'',a.deskripsi||'',num(a.cost),'']);r.height=Math.max(a.foto?105:24,Math.ceil((a.deskripsi||'').length/58)*15+8);r.alignment={vertical:'middle',wrapText:true};r.getCell(1).numFmt='dd/mm/yyyy';r.getCell(5).numFmt='"Rp"#,##0';
-  if(a.foto){const id=wb.addImage({base64:a.foto.split(',')[1],extension:'jpeg'});ws.addImage(id,{tl:{col:5.08,row:i+1.08},ext:{width:180,height:130}})}});
+  if(a.foto){const id=wb.addImage({base64:a.foto.split(',')[1],extension:'jpeg'});ws.addImage(id,{tl:{col:5.08,row:i+1.08},ext:{width:180,height:130}})}else if(url(a.fotoLink))r.getCell(6).value={text:'Lihat foto',hyperlink:a.fotoLink}});
  const t=ws.addRow(['TOTAL','','','',sum(l,'cost'),'']);t.font={bold:true};t.getCell(5).numFmt='"Rp"#,##0';
  ws.eachRow(r=>r.eachCell(c=>c.border={top:{style:'thin'},bottom:{style:'thin'},left:{style:'thin'},right:{style:'thin'}}));
  dl(new Blob([await wb.xlsx.writeBuffer()]),`Kegiatan_Promkes_${M||'semua'}.xlsx`);toast('Excel diunduh')}
 function wd(){const l=exp();if(!l.length)return;
  const h=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>@page{size:29.7cm 21cm;mso-page-orientation:landscape}body{font-family:Calibri}table{border-collapse:collapse;width:100%}td,th{border:1px solid #444;padding:5px;font-size:10pt}th{background:#00A89D;color:#fff}</style></head><body><h3>Laporan Kegiatan Promosi Kesehatan${M?' - '+mname(M):''}</h3><p>Instalasi Promosi Kesehatan, RS Kemenkes Surabaya</p>
- <table><tr><th>Date</th><th>Activity</th><th>Client Name</th><th>Actual</th><th>Cost</th><th>Photo</th></tr>${l.map(a=>`<tr><td>${fd(a.tanggal)}</td><td>${esc(a.nama)}</td><td>${esc(a.klien||'')}</td><td>${esc(a.deskripsi||'').replace(/\n/g,'<br>')}</td><td>${rp(num(a.cost))}</td><td>${a.foto?`<img src="${a.foto}" width="170">`:''}</td></tr>`).join('')}
+ <table><tr><th>Date</th><th>Activity</th><th>Client Name</th><th>Actual</th><th>Cost</th><th>Photo</th></tr>${l.map(a=>`<tr><td>${fd(a.tanggal)}</td><td>${esc(a.nama)}</td><td>${esc(a.klien||'')}</td><td>${esc(a.deskripsi||'').replace(/\n/g,'<br>')}</td><td>${rp(num(a.cost))}</td><td>${a.foto?`<img src="${a.foto}" width="170">`:url(a.fotoLink)?`<a href="${url(a.fotoLink)}">Lihat foto</a>`:''}</td></tr>`).join('')}
  <tr><td colspan="4"><b>TOTAL</b></td><td><b>${rp(sum(l,'cost'))}</b></td><td></td></tr></table></body></html>`;
  dl(new Blob(['\ufeff',h],{type:'application/msword'}),`Kegiatan_Promkes_${M||'semua'}.doc`);toast('Word diunduh')}
 
