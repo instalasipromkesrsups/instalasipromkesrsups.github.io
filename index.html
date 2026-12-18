@@ -1,1122 +1,303 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Manajemen Promosi Kesehatan - RS Kemenkes Surabaya</title>
-    <!-- Tailwind CSS for styling -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- FontAwesome for icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        kemkes: {
-                            turquoise: '#00A89D',
-                            darkTurquoise: '#00837B',
-                            greenYellow: '#C2D500',
-                            grey: '#808285',
-                            lightGrey: '#F3F4F6'
-                        }
-                    },
-                    fontFamily: {
-                        sans: ['Inter', 'Segoe UI', 'sans-serif'],
-                    }
-                }
-            }
-        }
-    </script>
-    <style>
-        body { background-color: #f8fafc; -ms-overflow-style: none; scrollbar-width: none; }
-        body::-webkit-scrollbar { display: none; }
-        
-        input[type="file"]::file-selector-button {
-            border: none; background: #e5e7eb; padding: 8px 16px; border-radius: 6px;
-            color: #374151; cursor: pointer; transition: background .2s ease-in-out;
-            margin-right: 12px; font-size: 0.875rem; font-weight: 500;
-        }
-        input[type="file"]::file-selector-button:hover { background: #d1d5db; }
-
-        .glass-header { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px); border-bottom: 1px solid rgba(229, 231, 235, 0.5); }
-        .toast {
-            visibility: hidden; min-width: 250px; background-color: #00A89D; color: #fff; text-align: center;
-            border-radius: 8px; padding: 16px; position: fixed; z-index: 100; left: 50%; bottom: 30px;
-            transform: translateX(-50%); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); opacity: 0; transition: opacity 0.3s, visibility 0.3s;
-        }
-        .toast.show { visibility: visible; opacity: 1; }
-        .edit-input {
-            border: 1px solid #d1d5db; border-radius: 4px; padding: 2px 6px; width: 100%;
-            font-size: inherit; color: inherit; background-color: #ffffff;
-        }
-        .edit-input:focus { outline: none; border-color: #00A89D; box-shadow: 0 0 0 1px #00A89D; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manajemen Promosi Kesehatan - RS Kemenkes Surabaya</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<style>
+body{font-family:Inter,'Segoe UI',sans-serif;background:#f8fafc;color:#1f2937}
+.inp{width:100%;border:1px solid #d1d5db;border-radius:.75rem;padding:.5rem .75rem;font-size:.875rem;background:#fff}
+.inp:focus{outline:2px solid #00A89D;border-color:#00A89D}
+.btn{padding:.5rem .9rem;border-radius:.75rem;font-size:.8rem;font-weight:600;display:inline-flex;gap:.4rem;align-items:center;transition:.15s}
+.b1{background:#00A89D;color:#fff}.b1:hover{background:#00837B}
+.b2{background:#f3f4f6;color:#374151}.b2:hover{background:#e5e7eb}
+.card{background:#fff;border:1px solid #eef2f7;border-radius:1rem;box-shadow:0 1px 2px #0001}
+.tab{padding:.7rem 1rem;font-size:.85rem;font-weight:600;color:#6b7280;border-bottom:3px solid transparent;white-space:nowrap}
+.tab.on{color:#00837B;border-color:#00A89D}
+.tb th{background:#f9fafb;text-align:left;padding:.7rem .8rem;font-size:.75rem;color:#374151;white-space:nowrap}
+.tb td{padding:.65rem .8rem;border-top:1px solid #f1f5f9;font-size:.8rem;vertical-align:top}
+.tb tr:hover td{background:#fafafa}
+.chip{padding:.35rem .8rem;border-radius:9999px;font-size:.75rem;font-weight:600;background:#f3f4f6;color:#4b5563}
+.chip.on{background:#00A89D;color:#fff}
+.bdg{font-size:10px;font-weight:700;text-transform:uppercase;padding:.2rem .6rem;border-radius:9999px;white-space:nowrap}
+.ok{background:#dcfce7;color:#15803d}.no{background:#fef3c7;color:#b45309}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#00A89D;color:#fff;padding:12px 20px;border-radius:10px;opacity:0;pointer-events:none;transition:.3s;z-index:100}
+#toast.show{opacity:1}
+@keyframes fi{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.fi{animation:fi .25s}
+</style>
 </head>
-<body class="font-sans text-gray-800 antialiased flex h-screen overflow-hidden relative">
+<body>
 
-    <!-- Modal Pilihan Petugas untuk WhatsApp -->
-    <div id="waModal" class="fixed inset-0 bg-gray-900/60 z-50 hidden backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 animate-[fadeIn_0.2s_ease-in-out]">
-            <div class="flex justify-between items-center mb-4 border-b pb-3">
-                <h3 class="font-bold text-gray-800 text-lg flex items-center gap-2">
-                    <i class="fa-brands fa-whatsapp text-green-500 text-xl"></i> Kirim Pesan ke Petugas
-                </h3>
-                <button onclick="closeWAModal()" class="text-gray-400 hover:text-red-500 p-1">
-                    <i class="fa-solid fa-times text-lg"></i>
-                </button>
-            </div>
-            <p class="text-sm text-gray-600 mb-4">Pilih petugas yang ingin Anda kirimkan format pesan WhatsApp penugasan:</p>
-            <div id="waModalList" class="space-y-2 max-h-60 overflow-y-auto mb-4">
-                <!-- Diisi via JS -->
-            </div>
-            <div class="flex justify-end gap-2 pt-2 border-t">
-                <button onclick="closeWAModal()" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-semibold transition-colors">Batal</button>
-            </div>
-        </div>
+<!-- LOGIN -->
+<section id="login" class="fixed inset-0 z-50 bg-white flex">
+  <div class="hidden md:block flex-1 relative bg-teal-50">
+    <img src="DIG06230.JPG" class="absolute inset-0 w-full h-full object-cover" onerror="this.remove()">
+    <div class="absolute inset-0 bg-gradient-to-t from-[#00837B]/70 to-transparent"></div>
+    <p class="absolute bottom-12 left-12 text-white font-semibold max-w-sm">Portal Informasi &amp; Manajemen Data Kegiatan Promosi Kesehatan</p>
+  </div>
+  <div class="flex-1 flex items-center justify-center p-8">
+    <form id="lf" class="w-full max-w-sm space-y-5">
+      <img src="IMG-20260719-WA0017.jpg" class="w-44 mx-auto md:mx-0" onerror="this.remove()">
+      <div><h2 class="text-3xl font-bold">Selamat Datang</h2><p class="text-sm text-gray-500 mt-1">Sistem Manajemen Promosi Kesehatan<br>RS Kemenkes Surabaya</p></div>
+      <input id="lu" required class="inp" placeholder="NIP (tanpa spasi)">
+      <input type="password" id="lp" required class="inp" placeholder="Password">
+      <button class="btn b1 w-full justify-center py-3">Masuk <i class="fa-solid fa-arrow-right-to-bracket"></i></button>
+      <p class="text-xs text-center text-gray-400">© 2026 RS Kemenkes Surabaya</p>
+    </form>
+  </div>
+</section>
+
+<!-- APP -->
+<div id="app" class="hidden min-h-screen">
+  <header class="bg-white border-b sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 pt-3 flex flex-wrap items-center gap-3 justify-between">
+      <div class="flex items-center gap-3">
+        <img src="IMG-20260719-WA0017.jpg" class="h-9" onerror="this.remove()">
+        <div class="leading-tight"><p class="font-bold text-sm">Instalasi Promosi Kesehatan</p><p class="text-[11px] text-gray-500">RS Kemenkes Surabaya</p></div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <select id="mSel" class="inp !w-auto" onchange="M=this.value;render()"></select>
+        <button class="btn b2" onclick="xl()" title="Unduh Excel (dengan foto)"><i class="fa-solid fa-file-excel text-green-600"></i> Excel</button>
+        <button class="btn b2" onclick="wd()" title="Unduh Word"><i class="fa-solid fa-file-word text-blue-600"></i> Word</button>
+        <span class="text-xs text-gray-500 hidden md:inline"><i class="fa-solid fa-circle-user text-[#00A89D]"></i> <b id="un"></b></span><button class="btn b2" onclick="backup()" title="Backup data (unduh .json)"><i class="fa-solid fa-cloud-arrow-down text-[#00837B]"></i> Backup</button><button class="btn b2" onclick="$('rf').click()" title="Restore dari file backup"><i class="fa-solid fa-cloud-arrow-up text-[#00837B]"></i> Restore</button><input type="file" id="rf" accept=".json,application/json" class="hidden" onchange="restore(this)"><button class="btn b1" onclick="openForm()"><i class="fa-solid fa-plus"></i> Kegiatan</button>
+      </div>
     </div>
-
-    <section id="login-section" class="absolute inset-0 z-50 flex flex-col md:flex-row h-screen w-full bg-white transition-opacity duration-500">
-        <div class="hidden md:flex flex-1 relative overflow-hidden bg-gray-100">
-            <img src="DIG06230.JPG" alt="Kegiatan Promkes" class="absolute inset-0 w-full h-full object-cover filter brightness-110 contrast-105" onerror="this.src='https://placehold.co/800x1200/00A89D/FFFFFF?text=RS+Kemenkes+Surabaya'">
-            <div class="absolute inset-0 bg-gradient-to-t from-kemkes-darkTurquoise/60 to-transparent"></div>
-            <div class="relative z-10 p-12 flex flex-col justify-end w-full h-full pb-16">
-                 <div class="bg-white/90 backdrop-blur-sm p-6 rounded-2xl inline-block max-w-sm shadow-2xl animate-[fadeIn_1s_ease-in-out]">
-                    <img src="IMG-20260719-WA0017.jpg" alt="Promkes RS Kemenkes Surabaya" class="w-full object-contain mb-4" onerror="this.src='https://placehold.co/400x150/FFFFFF/00A89D?text=Logo+Kemenkes'">
-                    <p class="text-sm text-gray-700 font-medium border-l-4 border-kemkes-turquoise pl-3">Portal Informasi & Manajemen Data<br>Kegiatan Promosi Kesehatan.</p>
-                 </div>
-            </div>
-        </div>
-        
-        <div class="flex-1 flex items-center justify-center p-8 bg-white shadow-[-20px_0_40px_-15px_rgba(0,0,0,0.2)] z-10 relative">
-            <div class="w-full max-w-sm space-y-8 animate-[fadeIn_0.5s_ease-in-out]">
-                <div class="text-center md:hidden mb-6 flex justify-center">
-                    <img src="IMG-20260719-WA0017.jpg" alt="Logo" class="w-48 object-contain drop-shadow-md" onerror="this.src='https://placehold.co/400x150/FFFFFF/00A89D?text=Logo+Kemenkes'">
-                </div>
-                <div>
-                    <h2 class="text-3xl font-bold text-gray-800 text-center md:text-left">Selamat Datang</h2>
-                    <p class="text-gray-500 mt-2 text-center md:text-left text-sm leading-relaxed">Sistem Manajemen Promosi Kesehatan<br>RS Kemenkes Surabaya.</p>
-                </div>
-                <form id="loginForm" class="space-y-6 mt-8">
-                    <div class="space-y-2">
-                        <label class="block text-sm font-medium text-gray-700">Username / NIP</label>
-                        <div class="relative">
-                            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none"><i class="fa-solid fa-user text-gray-400"></i></div>
-                            <input type="text" id="loginUsername" required class="w-full pl-11 pr-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-kemkes-turquoise focus:border-kemkes-turquoise outline-none transition-shadow bg-gray-50 focus:bg-white text-sm" placeholder="Masukkan username">
-                        </div>
-                    </div>
-                    <div class="space-y-2">
-                        <label class="block text-sm font-medium text-gray-700">Password</label>
-                        <div class="relative">
-                            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none"><i class="fa-solid fa-lock text-gray-400"></i></div>
-                            <input type="password" id="loginPassword" class="w-full pl-11 pr-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-kemkes-turquoise focus:border-kemkes-turquoise outline-none transition-shadow bg-gray-50 focus:bg-white text-sm" placeholder="••••••••">
-                        </div>
-                    </div>
-                    <button type="submit" class="w-full py-3 px-4 bg-kemkes-turquoise hover:bg-kemkes-darkTurquoise text-white font-semibold rounded-xl shadow-lg shadow-kemkes-turquoise/30 transition-all transform hover:-translate-y-0.5 text-sm">
-                        Masuk <i class="fa-solid fa-arrow-right-to-bracket ml-2"></i>
-                    </button>
-                    
-                    <div class="relative flex items-center py-2">
-                        <div class="flex-grow border-t border-gray-200"></div><span class="flex-shrink-0 mx-4 text-gray-400 text-xs font-medium">ATAU</span><div class="flex-grow border-t border-gray-200"></div>
-                    </div>
-                    
-                    <button type="button" id="btnGoogleLogin" class="w-full py-3 px-4 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 font-semibold rounded-xl shadow-sm transition-all transform hover:-translate-y-0.5 text-sm flex items-center justify-center gap-3">
-                        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" class="w-5 h-5" alt="Google"> Login dengan Google
-                    </button>
-                </form>
-                <p class="text-xs text-center text-gray-400 mt-8">© 2026 RS Kemenkes Surabaya.</p>
-            </div>
-        </div>
-    </section>
-
-    <div id="app-container" class="hidden w-full h-full flex flex-row">
-        <!-- Sidebar -->
-        <aside class="w-64 bg-white shadow-xl h-full flex flex-col hidden md:flex flex-shrink-0 z-20 relative">
-            <div class="p-6 border-b border-gray-100 flex items-center justify-center flex-col gap-3">
-                <img src="IMG-20260719-WA0017.jpg" alt="Logo Promkes" class="w-40 h-auto object-contain" onerror="this.src='https://placehold.co/400x150/FFFFFF/00A89D?text=Logo+Kemenkes'">
-            </div>
-
-            <nav class="flex-1 p-4 space-y-2 overflow-y-auto">
-                <button onclick="switchTab('dashboard')" id="nav-dashboard" class="w-full flex items-center gap-3 px-4 py-3 bg-kemkes-turquoise text-white rounded-xl transition-all shadow-md shadow-kemkes-turquoise/20 font-medium">
-                    <i class="fa-solid fa-chart-pie w-5"></i> Dashboard Kegiatan
-                </button>
-                <button onclick="switchTab('form')" id="nav-form" class="w-full flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-50 hover:text-kemkes-turquoise rounded-xl transition-all font-medium">
-                    <i class="fa-solid fa-plus-circle w-5"></i> Input Kegiatan Baru
-                </button>
-                <hr class="my-4 border-gray-100">
-                <button onclick="switchTab('petugas')" id="nav-petugas" class="w-full flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-50 hover:text-kemkes-turquoise rounded-xl transition-all font-medium">
-                    <i class="fa-solid fa-users w-5"></i> Database Petugas
-                </button>
-                <button onclick="switchTab('arsip')" id="nav-arsip" class="w-full flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-50 hover:text-kemkes-turquoise rounded-xl transition-all font-medium">
-                    <i class="fa-solid fa-file-contract w-5"></i> Arsip Surat
-                </button>
-            </nav>
-
-            <div class="p-4 border-t border-gray-100">
-                <div class="flex items-center gap-3 px-4 py-2">
-                    <div class="w-8 h-8 rounded-full bg-kemkes-turquoise text-white flex items-center justify-center font-bold text-sm">A</div>
-                    <div class="text-sm">
-                        <p class="font-semibold text-gray-800">Admin Promkes</p>
-                        <p class="text-xs text-gray-500">Unit Layanan Terpadu</p>
-                    </div>
-                </div>
-            </div>
-        </aside>
-
-        <main class="flex-1 flex flex-col h-full relative overflow-hidden bg-gray-50/50">
-            <!-- Mobile Header -->
-            <header class="md:hidden glass-header flex items-center justify-between p-4 z-20 shadow-sm">
-                <div class="flex items-center gap-2">
-                    <img src="IMG-20260719-WA0017.jpg" alt="Logo" class="w-8 h-8 object-cover rounded bg-white" onerror="this.src='https://placehold.co/100x100/FFFFFF/00A89D?text=RS'">
-                    <h1 class="text-sm font-bold text-gray-800 truncate">RS Kemenkes Surabaya</h1>
-                </div>
-                <button id="mobileMenuBtn" class="text-gray-600 hover:text-kemkes-turquoise p-2"><i class="fa-solid fa-bars text-xl"></i></button>
-            </header>
-
-            <!-- Mobile Menu Overlay -->
-            <div id="mobileMenu" class="fixed inset-0 bg-gray-900/50 z-40 hidden backdrop-blur-sm">
-                <div class="absolute right-0 top-0 bottom-0 w-64 bg-white shadow-2xl flex flex-col transform transition-transform translate-x-full" id="mobileMenuPanel">
-                    <div class="p-4 flex justify-end border-b border-gray-100">
-                        <button id="closeMobileMenuBtn" class="text-gray-500 hover:text-red-500 p-2"><i class="fa-solid fa-times text-xl"></i></button>
-                    </div>
-                    <nav class="p-4 space-y-2">
-                        <button onclick="switchTab('dashboard'); closeMobileMenu()" class="w-full flex items-center gap-3 px-4 py-3 bg-kemkes-turquoise text-white rounded-xl">
-                            <i class="fa-solid fa-chart-pie w-5"></i> Dashboard
-                        </button>
-                        <button onclick="switchTab('form'); closeMobileMenu()" class="w-full flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-50 rounded-xl">
-                            <i class="fa-solid fa-plus-circle w-5"></i> Input Kegiatan
-                        </button>
-                        <button onclick="switchTab('petugas'); closeMobileMenu()" class="w-full flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-50 rounded-xl">
-                            <i class="fa-solid fa-users w-5"></i> Database Petugas
-                        </button>
-                        <button onclick="switchTab('arsip'); closeMobileMenu()" class="w-full flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-50 rounded-xl">
-                            <i class="fa-solid fa-file-contract w-5"></i> Arsip Surat
-                        </button>
-                    </nav>
-                </div>
-            </div>
-
-            <!-- Scrollable Content -->
-            <div class="flex-1 overflow-y-auto p-4 md:p-8 w-full max-w-7xl mx-auto pb-24">
-                
-                <!-- SECTION: INPUT FORM -->
-                <section id="section-form" class="hidden animate-[fadeIn_0.3s_ease-in-out]">
-                    <div class="mb-8">
-                        <h2 class="text-2xl font-bold text-gray-800 flex items-center gap-2">
-                            <i class="fa-solid fa-pen-to-square text-kemkes-turquoise"></i>
-                            Form Data Kegiatan Promosi Kesehatan
-                        </h2>
-                        <p class="text-gray-500 mt-1 text-sm">Masukkan detail kegiatan promkes, dokumen pendukung, dan petugas.</p>
-                    </div>
-
-                    <form id="activityForm" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-8 space-y-8">
-                        
-                        <!-- Block 1: Informasi -->
-                        <div>
-                            <h3 class="text-lg font-semibold text-gray-800 border-b pb-2 mb-4 flex items-center gap-2">
-                                <span class="bg-kemkes-greenYellow/20 text-kemkes-darkTurquoise w-6 h-6 rounded-full flex items-center justify-center text-xs">1</span> Informasi Kegiatan
-                            </h3>
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div class="space-y-2">
-                                    <label class="block text-sm font-medium text-gray-700">Nama Kegiatan <span class="text-red-500">*</span></label>
-                                    <input type="text" id="namaKegiatan" required class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-kemkes-turquoise focus:border-kemkes-turquoise outline-none" placeholder="Contoh: Penyuluhan Gizi Seimbang">
-                                </div>
-                                <div class="space-y-2">
-                                    <label class="block text-sm font-medium text-gray-700">Tanggal Kegiatan <span class="text-red-500">*</span></label>
-                                    <input type="date" id="tanggalKegiatan" required class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-kemkes-turquoise focus:border-kemkes-turquoise outline-none">
-                                </div>
-                                <div class="space-y-2 md:col-span-2">
-                                    <label class="block text-sm font-medium text-gray-700">Tempat Kegiatan <span class="text-red-500">*</span></label>
-                                    <input type="text" id="tempatKegiatan" required class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-kemkes-turquoise focus:border-kemkes-turquoise outline-none" placeholder="Contoh: Ruang Tunggu Poliklinik Lt. 1">
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Block 2: Dokumen -->
-                        <div>
-                            <h3 class="text-lg font-semibold text-gray-800 border-b pb-2 mb-4 flex items-center gap-2">
-                                <span class="bg-kemkes-greenYellow/20 text-kemkes-darkTurquoise w-6 h-6 rounded-full flex items-center justify-center text-xs">2</span> Dokumen & Laporan
-                            </h3>
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div class="space-y-2">
-                                    <label class="block text-sm font-medium text-gray-700">Link Surat Permohonan / Masuk (G-Drive)</label>
-                                    <div class="relative">
-                                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><i class="fa-brands fa-google-drive text-gray-400"></i></div>
-                                        <input type="url" id="linkSuratMasuk" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-kemkes-turquoise outline-none" placeholder="https://drive.google.com/...">
-                                    </div>
-                                    <p class="text-xs text-gray-500">Atau upload file fisik:</p>
-                                    <input type="file" id="fileSuratMasuk" accept=".pdf,.doc,.docx" class="w-full text-sm text-gray-500">
-                                </div>
-                                <div class="space-y-2">
-                                    <label class="block text-sm font-medium text-gray-700">Link Laporan Kegiatan (G-Drive)</label>
-                                    <div class="relative">
-                                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><i class="fa-brands fa-google-drive text-gray-400"></i></div>
-                                        <input type="url" id="linkLaporan" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-kemkes-turquoise outline-none" placeholder="https://drive.google.com/...">
-                                    </div>
-                                </div>
-                                <div class="space-y-2 md:col-span-2">
-                                    <label class="block text-sm font-medium text-gray-700">Link Dokumentasi Foto/Video (G-Drive)</label>
-                                    <div class="relative">
-                                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><i class="fa-regular fa-images text-gray-400"></i></div>
-                                        <input type="url" id="linkDokumentasi" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-kemkes-turquoise outline-none" placeholder="https://drive.google.com/...">
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Block 3: Petugas -->
-                        <div>
-                            <h3 class="text-lg font-semibold text-gray-800 border-b pb-2 mb-4 flex items-center gap-2">
-                                <span class="bg-kemkes-greenYellow/20 text-kemkes-darkTurquoise w-6 h-6 rounded-full flex items-center justify-center text-xs">3</span> Petugas Pelaksana & Surat Tugas
-                            </h3>
-                            
-                            <div class="space-y-4">
-                                <div class="bg-kemkes-lightGrey/50 p-4 rounded-xl border border-gray-200">
-                                    <label class="block text-sm font-medium text-gray-700 mb-2">Surat Tugas / Keterangan</label>
-                                    <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
-                                        <input type="url" id="linkSuratTugas" class="flex-1 w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-kemkes-turquoise outline-none text-sm" placeholder="Link G-Drive Surat Tugas...">
-                                        <span class="text-sm text-gray-500 font-medium">ATAU</span>
-                                        <input type="file" id="fileSuratTugas" accept=".pdf" class="flex-1 w-full text-sm text-gray-500">
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <label class="block text-sm font-medium text-gray-700 mb-2">Daftar Petugas</label>
-                                    <div id="petugasListContainer" class="space-y-2 mb-3">
-                                        <!-- Dynamic list of officers will appear here -->
-                                    </div>
-
-                                    <div class="flex gap-2 items-start relative">
-                                        <div class="flex-1 space-y-2 relative">
-                                            <!-- Fitur Autocomplete -->
-                                            <input type="text" id="inputNamaPetugas" autocomplete="off" oninput="window.showPetugasSuggestions(this.value)" class="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-kemkes-turquoise focus:border-kemkes-turquoise text-sm" placeholder="Nama Petugas (Ketik untuk mencari dari database...)">
-                                            <ul id="petugasSuggestions" class="absolute z-10 w-full bg-white border border-gray-200 shadow-lg rounded-lg mt-1 hidden max-h-40 overflow-y-auto text-sm divide-y divide-gray-100"></ul>
-                                            
-                                            <input type="text" id="inputNoWAPetugas" class="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-kemkes-turquoise focus:border-kemkes-turquoise text-sm" placeholder="No WhatsApp (contoh: 628123...)">
-                                        </div>
-                                        <button type="button" onclick="tambahPetugas()" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-sm font-medium transition-colors border border-gray-300 h-full flex items-center justify-center min-h-[84px]">
-                                            <i class="fa-solid fa-plus mr-1"></i> Tambah
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="pt-4 flex justify-end gap-3 border-t">
-                            <button type="button" onclick="resetForm()" class="px-6 py-2.5 rounded-xl border border-gray-300 text-gray-700 hover:bg-gray-50 font-medium transition-colors">Reset</button>
-                            <button type="submit" class="px-6 py-2.5 rounded-xl bg-kemkes-turquoise hover:bg-kemkes-darkTurquoise text-white font-medium shadow-md transition-colors flex items-center gap-2">
-                                <i class="fa-solid fa-save"></i> Simpan Data Kegiatan
-                            </button>
-                        </div>
-                    </form>
-                </section>
-
-                <!-- SECTION: DASHBOARD -->
-                <section id="section-dashboard" class="animate-[fadeIn_0.3s_ease-in-out]">
-                    <div class="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
-                        <div>
-                            <h2 class="text-2xl font-bold text-gray-800 flex items-center gap-2">
-                                <i class="fa-solid fa-clipboard-list text-kemkes-turquoise"></i> Daftar Kegiatan Promkes
-                            </h2>
-                            <p class="text-gray-500 mt-1 text-sm">Kelola dan bagikan informasi kegiatan ke petugas.</p>
-                        </div>
-                        
-                        <!-- Toggle View & Search -->
-                        <div class="flex flex-col sm:flex-row items-center gap-3 mt-2 md:mt-0 w-full md:w-auto">
-                            <div class="relative w-full sm:w-64">
-                                <i class="fa-solid fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
-                                <input type="text" id="searchInput" placeholder="Cari kegiatan, tanggal..." class="pl-10 pr-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-kemkes-turquoise outline-none w-full text-sm shadow-sm" onkeyup="filterActivities()">
-                            </div>
-                            
-                            <div class="flex items-center gap-1 bg-gray-100 p-1 rounded-xl border border-gray-200 self-end sm:self-auto">
-                                <button onclick="window.setViewMode('card')" id="btnViewCard" class="px-4 py-2 rounded-lg bg-white shadow-sm text-kemkes-turquoise text-sm transition-all flex items-center gap-2 font-medium border border-gray-200/50">
-                                    <i class="fa-solid fa-table-cells-large"></i> <span class="hidden sm:inline">Grid</span>
-                                </button>
-                                <button onclick="window.setViewMode('list')" id="btnViewList" class="px-4 py-2 rounded-lg text-gray-500 hover:text-gray-700 text-sm transition-all flex items-center gap-2 font-medium">
-                                    <i class="fa-solid fa-list"></i> <span class="hidden sm:inline">List</span>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div id="emptyState" class="hidden flex flex-col items-center justify-center p-12 bg-white rounded-2xl border border-dashed border-gray-300 text-center">
-                        <div class="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mb-4"><i class="fa-regular fa-folder-open text-3xl text-gray-400"></i></div>
-                        <h3 class="text-lg font-semibold text-gray-800">Belum ada kegiatan</h3>
-                        <p class="text-gray-500 mt-1 text-sm max-w-sm">Data kegiatan promosi kesehatan yang ditambahkan akan muncul di sini.</p>
-                        <button onclick="switchTab('form')" class="mt-4 px-6 py-2 bg-kemkes-turquoise text-white rounded-lg hover:bg-kemkes-darkTurquoise transition-colors text-sm font-medium">Tambah Kegiatan</button>
-                    </div>
-
-                    <!-- Container for either Grid or Table -->
-                    <div id="activitiesContainer" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                        <!-- Content generated by JS -->
-                    </div>
-                </section>
-
-                <!-- SECTION: DATABASE PETUGAS -->
-                <section id="section-petugas" class="hidden animate-[fadeIn_0.3s_ease-in-out]">
-                    <div class="mb-8">
-                        <h2 class="text-2xl font-bold text-gray-800 flex items-center gap-2">
-                            <i class="fa-solid fa-users text-kemkes-turquoise"></i> Database Petugas Promkes
-                        </h2>
-                        <p class="text-gray-500 mt-1 text-sm">Data petugas yang pernah ditugaskan tersimpan secara otomatis untuk fitur *autocomplete*.</p>
-                    </div>
-                    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-                        <table class="w-full text-left text-sm text-gray-600">
-                            <thead class="bg-gray-50 text-gray-700 font-medium border-b border-gray-200">
-                                <tr>
-                                    <th class="px-6 py-4 w-12">No</th>
-                                    <th class="px-6 py-4">Nama Petugas</th>
-                                    <th class="px-6 py-4">Nomor WhatsApp</th>
-                                </tr>
-                            </thead>
-                            <tbody id="petugasTableBody" class="divide-y divide-gray-100">
-                                <!-- Diisi oleh JS -->
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-
-                <!-- SECTION: ARSIP SURAT -->
-                <section id="section-arsip" class="hidden animate-[fadeIn_0.3s_ease-in-out]">
-                    <div class="mb-8">
-                        <h2 class="text-2xl font-bold text-gray-800 flex items-center gap-2">
-                            <i class="fa-solid fa-file-contract text-kemkes-turquoise"></i> Arsip Dokumen & Surat
-                        </h2>
-                        <p class="text-gray-500 mt-1 text-sm">Rekapitulasi seluruh link dokumen dan surat dari semua kegiatan.</p>
-                    </div>
-                    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left text-sm text-gray-600 whitespace-nowrap">
-                                <thead class="bg-gray-50 text-gray-700 font-medium border-b border-gray-200">
-                                    <tr>
-                                        <th class="px-6 py-4">Tgl Kegiatan</th>
-                                        <th class="px-6 py-4">Nama Kegiatan</th>
-                                        <th class="px-6 py-4">Jenis Dokumen</th>
-                                        <th class="px-6 py-4 text-center">Tautan / Aksi</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="arsipTableBody" class="divide-y divide-gray-100">
-                                    <!-- Diisi oleh JS -->
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </section>
-
-            </div>
-        </main>
-    </div> <!-- End of app-container -->
-
-    <div id="toast" class="toast">Notifikasi</div>
-
-    <script>
-        let currentUser = null;
-        let activities = [];
-        let currentFormPetugas = [];
-        let databasePetugas = [];
-        let editingActivityId = null;
-        let currentViewMode = 'card'; // default view
-
-        function initApp() {
-            currentUser = { uid: 'local_user', displayName: 'Admin Promkes' };
-        }
-        initApp();
-
-        function saveToLocal() {
-            localStorage.setItem('promkes_activities', JSON.stringify(activities));
-        }
-
-        function loadData() {
-            if (!currentUser) return;
-            try {
-                const storedData = localStorage.getItem('promkes_activities');
-                if (storedData) {
-                    activities = JSON.parse(storedData);
-                    activities.sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal));
-                }
-                
-                // Load Database Petugas
-                const storedPetugas = localStorage.getItem('promkes_petugas');
-                if (storedPetugas) {
-                    databasePetugas = JSON.parse(storedPetugas);
-                    databasePetugas.sort((a,b) => a.nama.localeCompare(b.nama));
-                }
-
-                if(!document.getElementById('section-dashboard').classList.contains('hidden')){
-                    window.renderActivities(document.getElementById('searchInput').value);
-                }
-            } catch (error) {
-                console.error("Gagal memuat data:", error);
-            }
-        }
-
-        document.getElementById('loginForm').addEventListener('submit', function(e) {
-            e.preventDefault();
-            const user = document.getElementById('loginUsername').value;
-            if(user) {
-                const btn = this.querySelector('button[type="submit"]');
-                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Memverifikasi...';
-                setTimeout(() => proceedToApp(user), 800);
-            }
-        });
-
-        document.getElementById('btnGoogleLogin').addEventListener('click', function() {
-            this.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menghubungkan Google...';
-            setTimeout(() => {
-                currentUser = { uid: 'google_user', displayName: 'Pengguna Google' };
-                proceedToApp(currentUser.displayName);
-            }, 1000);
-        });
-
-        function proceedToApp(userName) {
-            const loginSection = document.getElementById('login-section');
-            loginSection.style.opacity = '0';
-            loadData(); 
-            
-            setTimeout(() => {
-                loginSection.classList.add('hidden');
-                document.getElementById('app-container').classList.remove('hidden');
-                window.showToast(`Selamat datang, ${userName}!`);
-                window.renderActivities(); 
-            }, 500);
-        }
-
-        window.switchTab = function(tabId) {
-            const navItems = ['nav-dashboard', 'nav-form', 'nav-petugas', 'nav-arsip'];
-            navItems.forEach(id => {
-                const el = document.getElementById(id);
-                if(el) {
-                    el.classList.remove('bg-kemkes-turquoise', 'text-white', 'shadow-md', 'shadow-kemkes-turquoise/20');
-                    el.classList.add('text-gray-600', 'hover:bg-gray-50', 'hover:text-kemkes-turquoise');
-                }
-            });
-
-            const activeNav = document.getElementById(`nav-${tabId}`);
-            if(activeNav) {
-                activeNav.classList.add('bg-kemkes-turquoise', 'text-white', 'shadow-md', 'shadow-kemkes-turquoise/20');
-                activeNav.classList.remove('text-gray-600', 'hover:bg-gray-50', 'hover:text-kemkes-turquoise');
-            }
-
-            document.getElementById('section-dashboard').classList.add('hidden');
-            document.getElementById('section-form').classList.add('hidden');
-            document.getElementById('section-petugas').classList.add('hidden');
-            document.getElementById('section-arsip').classList.add('hidden');
-            
-            document.getElementById(`section-${tabId}`).classList.remove('hidden');
-
-            if(tabId === 'dashboard') window.renderActivities();
-            if(tabId === 'petugas') window.renderDatabasePetugas();
-            if(tabId === 'arsip') window.renderArsipSurat();
-        }
-
-        const mobileMenu = document.getElementById('mobileMenu');
-        const mobileMenuPanel = document.getElementById('mobileMenuPanel');
-        
-        document.getElementById('mobileMenuBtn').addEventListener('click', () => {
-            mobileMenu.classList.remove('hidden');
-            setTimeout(() => mobileMenuPanel.classList.remove('translate-x-full'), 10);
-        });
-
-        window.closeMobileMenu = function() {
-            mobileMenuPanel.classList.add('translate-x-full');
-            setTimeout(() => mobileMenu.classList.add('hidden'), 300);
-        }
-        document.getElementById('closeMobileMenuBtn').addEventListener('click', window.closeMobileMenu);
-        mobileMenu.addEventListener('click', (e) => { if (e.target === mobileMenu) window.closeMobileMenu(); });
-
-        window.showToast = function(message, isError = false) {
-            const toast = document.getElementById("toast");
-            toast.textContent = message;
-            toast.style.backgroundColor = isError ? "#EF4444" : "#00A89D";
-            toast.className = "toast show";
-            setTimeout(() => { toast.className = toast.className.replace("show", ""); }, 3000);
-        }
-
-        window.updateDatabasePetugas = function(petugasArray) {
-            let updated = false;
-            if(!petugasArray) return;
-            
-            petugasArray.forEach(p => {
-                const exists = databasePetugas.find(db => db.nama.toLowerCase() === p.nama.trim().toLowerCase());
-                if(exists) {
-                    if(p.wa && exists.wa !== p.wa) { exists.wa = p.wa; updated = true; }
-                } else {
-                    databasePetugas.push({nama: p.nama.trim(), wa: p.wa.trim()});
-                    updated = true;
-                }
-            });
-            
-            if(updated) {
-                databasePetugas.sort((a,b) => a.nama.localeCompare(b.nama));
-                localStorage.setItem('promkes_petugas', JSON.stringify(databasePetugas));
-            }
-        }
-
-        window.showPetugasSuggestions = function(val) {
-            const sugg = document.getElementById('petugasSuggestions');
-            sugg.innerHTML = '';
-            if(!val) { sugg.classList.add('hidden'); return; }
-            
-            const filtered = databasePetugas.filter(p => p.nama.toLowerCase().includes(val.toLowerCase()));
-            if(filtered.length === 0) { sugg.classList.add('hidden'); return; }
-            
-            filtered.forEach(p => {
-                const li = document.createElement('li');
-                li.className = "px-4 py-2.5 hover:bg-kemkes-lightGrey cursor-pointer text-gray-700 flex justify-between items-center transition-colors";
-                li.innerHTML = `<span class="font-medium">${p.nama}</span> <span class="text-xs text-gray-400 font-mono">${p.wa || '-'}</span>`;
-                li.onclick = () => window.selectPetugas(p.nama, p.wa);
-                sugg.appendChild(li);
-            });
-            sugg.classList.remove('hidden');
-        }
-
-        window.selectPetugas = function(nama, wa) {
-            document.getElementById('inputNamaPetugas').value = nama;
-            document.getElementById('inputNoWAPetugas').value = wa || '';
-            document.getElementById('petugasSuggestions').classList.add('hidden');
-        }
-
-        document.addEventListener('click', function(e) {
-            const sugg = document.getElementById('petugasSuggestions');
-            if(sugg && !e.target.closest('#inputNamaPetugas') && !e.target.closest('#petugasSuggestions')) {
-                sugg.classList.add('hidden');
-            }
-        });
-
-        window.renderFormPetugasList = function() {
-            const container = document.getElementById('petugasListContainer');
-            container.innerHTML = '';
-            
-            if(currentFormPetugas.length === 0) {
-                 container.innerHTML = '<div class="text-sm text-gray-400 italic px-3 py-2 bg-gray-50 rounded border border-dashed border-gray-200">Belum ada petugas ditambahkan.</div>';
-                 return;
-            }
-            currentFormPetugas.forEach((p, index) => {
-                const item = document.createElement('div');
-                item.className = "flex justify-between items-center bg-gray-50 px-3 py-2 rounded-lg border border-gray-200 text-sm";
-                item.innerHTML = `
-                    <div>
-                        <span class="font-medium text-gray-700">${p.nama}</span>
-                        ${p.wa ? `<span class="text-gray-500 text-xs ml-2"><i class="fa-brands fa-whatsapp text-green-500"></i> ${p.wa}</span>` : ''}
-                    </div>
-                    <button type="button" onclick="window.hapusFormPetugas(${index})" class="text-red-400 hover:text-red-600 p-1">
-                        <i class="fa-solid fa-trash-can"></i>
-                    </button>
-                `;
-                container.appendChild(item);
-            });
-        }
-
-        window.tambahPetugas = function() {
-            const namaInput = document.getElementById('inputNamaPetugas');
-            const waInput = document.getElementById('inputNoWAPetugas');
-            const nama = namaInput.value.trim();
-            const wa = waInput.value.trim();
-
-            if (!nama) return window.showToast("Nama petugas tidak boleh kosong!", true);
-
-            currentFormPetugas.push({ id: 'ptg_' + Date.now(), nama: nama, wa: wa });
-            namaInput.value = ''; waInput.value = '';
-            document.getElementById('petugasSuggestions').classList.add('hidden');
-            window.renderFormPetugasList();
-        }
-
-        window.hapusFormPetugas = function(index) {
-            currentFormPetugas.splice(index, 1);
-            window.renderFormPetugasList();
-        }
-
-        window.resetForm = function() {
-            document.getElementById('activityForm').reset();
-            currentFormPetugas = [];
-            window.renderFormPetugasList();
-        }
-
-        document.getElementById('activityForm').addEventListener('submit', function(e) {
-            e.preventDefault();
-            if(currentFormPetugas.length === 0) {
-                if(!confirm("Anda belum menambahkan petugas. Yakin ingin menyimpan tanpa petugas?")) return;
-            }
-
-            const btn = this.querySelector('button[type="submit"]');
-            const originalHTML = btn.innerHTML;
-            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...';
-            btn.disabled = true;
-
-            const newActivity = {
-                id: 'act_' + Date.now() + Math.random().toString(36).substr(2, 9),
-                nama: document.getElementById('namaKegiatan').value,
-                tanggal: document.getElementById('tanggalKegiatan').value,
-                tempat: document.getElementById('tempatKegiatan').value,
-                suratMasuk: document.getElementById('linkSuratMasuk').value,
-                fileSuratMasukName: document.getElementById('fileSuratMasuk').files[0]?.name || "",
-                laporan: document.getElementById('linkLaporan').value,
-                dokumentasi: document.getElementById('linkDokumentasi').value,
-                suratTugas: document.getElementById('linkSuratTugas').value,
-                fileSuratTugasName: document.getElementById('fileSuratTugas').files[0]?.name || "",
-                petugas: [...currentFormPetugas],
-                statusSuratTugas: (document.getElementById('linkSuratTugas').value || document.getElementById('fileSuratTugas').files[0]) ? "Tersedia" : "Belum Ada",
-                createdAt: new Date().toISOString()
-            };
-
-            try {
-                activities.push(newActivity);
-                activities.sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal));
-                saveToLocal();
-                window.updateDatabasePetugas(currentFormPetugas);
-                
-                window.showToast("Kegiatan berhasil disimpan!");
-                window.resetForm();
-                window.switchTab('dashboard');
-            } catch (error) {
-                console.error(error);
-                window.showToast("Gagal menyimpan data", true);
-            } finally {
-                btn.innerHTML = originalHTML;
-                btn.disabled = false;
-            }
-        });
-
-        window.formatDate = function(dateString) {
-            if (!dateString) return "-";
-            return new Date(dateString).toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-        }
-
-        window.createLinkElement = function(url, fileName, label, icon, actId, fieldType, isEditing) {
-            if (isEditing) {
-                return `
-                    <div class="flex flex-col gap-1 w-full">
-                        <label class="text-[10px] uppercase text-gray-500 font-semibold"><i class="${icon}"></i> ${label} URL:</label>
-                        <input type="text" value="${url || ''}" id="edit_${fieldType}_${actId}" class="edit-input text-xs" placeholder="Link URL..." />
-                    </div>
-                `;
-            }
-            if (!url && !fileName) return `<span class="text-xs text-gray-400 flex items-center gap-1"><i class="${icon}"></i> ${label}: -</span>`;
-            if (url) return `<a href="${url}" target="_blank" class="text-xs text-kemkes-turquoise hover:underline flex items-center gap-1 truncate w-full" title="${url}"><i class="${icon}"></i> ${label}</a>`;
-            return `<span class="text-xs text-kemkes-greenYellow font-medium flex items-center gap-1 cursor-help truncate w-full" title="File fisik: ${fileName}"><i class="fa-solid fa-file"></i> ${label} (File)</span>`;
-        }
-
-        window.formatPetugasList = function(petugasArray, isEditing, actId) {
-            if (!petugasArray || petugasArray.length === 0) return '<span class="italic text-gray-400">Belum ada petugas</span>';
-            if (isEditing) {
-                let html = '<div id="edit_petugas_container_' + actId + '" class="space-y-2 mb-2">';
-                petugasArray.forEach((p) => {
-                    html += `
-                        <div class="flex gap-2 items-center edit-petugas-item">
-                            <input type="text" class="edit-input text-xs w-1/2 ptg-nama px-2 py-1.5" value="${p.nama}" placeholder="Nama Petugas">
-                            <input type="text" class="edit-input text-xs w-1/2 ptg-wa px-2 py-1.5" value="${p.wa || ''}" placeholder="No WhatsApp">
-                            <button type="button" onclick="this.parentElement.remove()" class="text-red-400 hover:text-red-600 p-1" title="Hapus"><i class="fa-solid fa-times"></i></button>
-                        </div>
-                    `;
-                });
-                html += '</div>';
-                html += `
-                    <button type="button" onclick="window.addEditPetugasField('${actId}')" class="text-[10px] font-medium bg-gray-100 hover:bg-gray-200 border border-gray-300 px-3 py-1.5 rounded-lg text-gray-700 flex items-center gap-1 transition-colors mt-1 w-full justify-center">
-                        <i class="fa-solid fa-plus"></i> Tambah Anggota
-                    </button>
-                `;
-                return html;
-            }
-            const lis = petugasArray.map(p => 
-                `<li class="mb-1 truncate"><span class="font-medium">${p.nama}</span> ${p.wa ? `<a href="https://wa.me/${p.wa.replace(/[^0-9]/g, '')}" target="_blank" class="text-green-500 hover:text-green-700 ml-1" title="Chat WA"><i class="fa-brands fa-whatsapp"></i></a>` : ''}</li>`
-            ).join('');
-            return `<ul class="list-disc pl-4">${lis}</ul>`;
-        }
-
-        window.addEditPetugasField = function(actId) {
-            const container = document.getElementById(`edit_petugas_container_${actId}`);
-            if (container) {
-                const div = document.createElement('div');
-                div.className = "flex gap-2 items-center edit-petugas-item mt-2 animate-[fadeIn_0.2s_ease-in-out]";
-                div.innerHTML = `
-                    <input type="text" class="edit-input text-xs w-1/2 ptg-nama px-2 py-1.5" placeholder="Nama Petugas">
-                    <input type="text" class="edit-input text-xs w-1/2 ptg-wa px-2 py-1.5" placeholder="No WhatsApp">
-                    <button type="button" onclick="this.parentElement.remove()" class="text-red-400 hover:text-red-600 p-1" title="Hapus"><i class="fa-solid fa-times"></i></button>
-                `;
-                container.appendChild(div);
-            }
-        }
-
-        window.setViewMode = function(mode) {
-            currentViewMode = mode;
-            const btnCard = document.getElementById('btnViewCard');
-            const btnList = document.getElementById('btnViewList');
-            
-            if (mode === 'card') {
-                btnCard.className = "px-4 py-2 rounded-lg bg-white shadow-sm text-kemkes-turquoise text-sm transition-all flex items-center gap-2 font-medium border border-gray-200/50";
-                btnList.className = "px-4 py-2 rounded-lg text-gray-500 hover:text-gray-700 text-sm transition-all flex items-center gap-2 font-medium";
-            } else {
-                btnList.className = "px-4 py-2 rounded-lg bg-white shadow-sm text-kemkes-turquoise text-sm transition-all flex items-center gap-2 font-medium border border-gray-200/50";
-                btnCard.className = "px-4 py-2 rounded-lg text-gray-500 hover:text-gray-700 text-sm transition-all flex items-center gap-2 font-medium";
-            }
-            
-            window.renderActivities(document.getElementById('searchInput').value);
-        }
-
-        window.renderActivities = function(filterText = "") {
-            const container = document.getElementById('activitiesContainer');
-            const emptyState = document.getElementById('emptyState');
-            container.innerHTML = '';
-            
-            const filteredActivities = activities.filter(act => {
-                const searchStr = filterText.toLowerCase();
-                const formattedDate = window.formatDate(act.tanggal).toLowerCase();
-                
-                return act.nama.toLowerCase().includes(searchStr) || 
-                       act.tempat.toLowerCase().includes(searchStr) ||
-                       formattedDate.includes(searchStr) || 
-                       (Array.isArray(act.petugas) && act.petugas.some(p => p.nama.toLowerCase().includes(searchStr) || (p.wa && p.wa.includes(searchStr))));
-            });
-
-            if (filteredActivities.length === 0) {
-                container.classList.add('hidden');
-                emptyState.classList.remove('hidden');
-                return;
-            }
-
-            container.classList.remove('hidden');
-            emptyState.classList.add('hidden');
-
-            if (currentViewMode === 'list') {
-                container.className = "w-full bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden";
-                const tableWrap = document.createElement('div');
-                tableWrap.className = "overflow-x-auto";
-                
-                const table = document.createElement('table');
-                table.className = "w-full text-left text-sm text-gray-600";
-                table.innerHTML = `
-                    <thead class="bg-gray-50 text-gray-700 font-medium border-b border-gray-200">
-                        <tr>
-                            <th class="px-4 py-4 w-40 whitespace-nowrap">Tgl. Acara</th>
-                            <th class="px-4 py-4 min-w-[200px]">Nama Kegiatan</th>
-                            <th class="px-4 py-4 hidden md:table-cell">Petugas Terdaftar</th>
-                            <th class="px-4 py-4 w-28 text-center">Surat Tugas</th>
-                            <th class="px-4 py-4 text-center w-32">Aksi</th>
-                        </tr>
-                    </thead>
-                `;
-                
-                const tbody = document.createElement('tbody');
-                tbody.className = "divide-y divide-gray-100";
-                
-                filteredActivities.forEach(act => {
-                    const isEditing = editingActivityId === act.id;
-                    const tr = document.createElement('tr');
-                    
-                    if (isEditing) {
-                        tr.innerHTML = `
-                        <td colspan="5" class="p-0 border-l-4 border-kemkes-turquoise bg-gray-50/80">
-                            <div class="p-5 flex flex-col gap-4">
-                                <div class="flex flex-col md:flex-row gap-4">
-                                    <div class="flex-1 space-y-1">
-                                        <label class="text-[10px] text-gray-500 uppercase font-bold">Nama Kegiatan</label>
-                                        <input type="text" id="edit_nama_${act.id}" class="edit-input font-bold text-lg w-full" value="${act.nama}">
-                                    </div>
-                                    <div class="md:w-48 space-y-1">
-                                        <label class="text-[10px] text-gray-500 uppercase font-bold">Tanggal</label>
-                                        <input type="date" id="edit_tanggal_${act.id}" class="edit-input text-sm w-full" value="${act.tanggal}">
-                                    </div>
-                                </div>
-                                
-                                <div class="space-y-1">
-                                    <label class="text-[10px] text-gray-500 uppercase font-bold">Tempat</label>
-                                    <input type="text" id="edit_tempat_${act.id}" class="edit-input text-sm w-full" value="${act.tempat}">
-                                </div>
-                                
-                                <div class="bg-white p-3 rounded-lg border border-gray-200 shadow-sm">
-                                    <p class="text-[10px] font-bold text-gray-500 mb-2 uppercase border-b pb-1">Petugas Pelaksana:</p>
-                                    ${window.formatPetugasList(act.petugas, true, act.id)}
-                                </div>
-
-                                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 bg-white p-3 rounded-lg border border-gray-200 shadow-sm">
-                                    ${window.createLinkElement(act.suratMasuk, act.fileSuratMasukName, "Permohonan", "fa-solid fa-envelope-open-text", act.id, 'suratMasuk', true)}
-                                    ${window.createLinkElement(act.suratTugas, act.fileSuratTugasName, "Surat Tugas", "fa-solid fa-file-signature", act.id, 'suratTugas', true)}
-                                    ${window.createLinkElement(act.dokumentasi, "", "Dokumentasi", "fa-regular fa-images", act.id, 'dokumentasi', true)}
-                                    ${window.createLinkElement(act.laporan, "", "Laporan", "fa-solid fa-file-lines", act.id, 'laporan', true)}
-                                </div>
-
-                                <div class="flex justify-end gap-2 pt-2">
-                                    <button onclick="window.cancelEdit()" class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-5 py-2 rounded-xl text-xs font-semibold transition-colors">Batal</button>
-                                    <button onclick="window.saveEdit('${act.id}')" class="bg-kemkes-turquoise hover:bg-kemkes-darkTurquoise text-white px-5 py-2 rounded-xl text-xs font-semibold transition-colors shadow-md"><i class="fa-solid fa-check mr-1"></i> Simpan Perubahan</button>
-                                </div>
-                            </div>
-                        </td>`;
-                    } else {
-                        const statusColor = act.statusSuratTugas === 'Tersedia' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700';
-                        tr.className = "hover:bg-gray-50 transition-colors group";
-                        tr.innerHTML = `
-                            <td class="px-4 py-3 whitespace-nowrap align-top pt-4">
-                                <span class="font-medium text-gray-800"><i class="fa-regular fa-calendar text-gray-400 mr-1"></i> ${window.formatDate(act.tanggal)}</span>
-                            </td>
-                            <td class="px-4 py-3 align-top pt-4">
-                                <p class="font-bold text-gray-800 text-base mb-1">${act.nama}</p>
-                                <p class="text-xs text-gray-500 flex items-center gap-1.5"><i class="fa-solid fa-location-dot"></i> ${act.tempat}</p>
-                            </td>
-                            <td class="px-4 py-3 hidden md:table-cell text-xs align-top pt-4">
-                                ${act.petugas && act.petugas.length > 0 ? 
-                                    '<ul class="list-disc pl-3 text-gray-600">' + act.petugas.map(p => `<li>${p.nama} ${p.wa ? `<span class="text-green-600 text-[10px]">(${p.wa})</span>` : ''}</li>`).join('') + '</ul>' 
-                                    : '<span class="italic text-gray-400">Belum ada data</span>'}
-                            </td>
-                            <td class="px-4 py-3 text-center align-top pt-4">
-                                <span class="text-[10px] uppercase font-bold px-2.5 py-1 rounded-full ${statusColor}">${act.statusSuratTugas}</span>
-                            </td>
-                            <td class="px-4 py-3 text-center align-top pt-3">
-                                <div class="flex items-center justify-center gap-1.5">
-                                    <button onclick="window.startEdit('${act.id}')" class="w-8 h-8 rounded-full bg-gray-100 text-gray-600 hover:bg-kemkes-turquoise hover:text-white flex items-center justify-center transition-colors" title="Edit"><i class="fa-solid fa-pencil text-xs"></i></button>
-                                    <button onclick="window.deleteActivity('${act.id}')" class="w-8 h-8 rounded-full bg-gray-100 text-gray-600 hover:bg-red-500 hover:text-white flex items-center justify-center transition-colors" title="Hapus"><i class="fa-solid fa-trash-can text-xs"></i></button>
-                                    <button onclick="window.shareToWA('${act.id}')" class="w-8 h-8 rounded-full bg-[#25D366]/10 text-[#25D366] hover:bg-[#25D366] hover:text-white flex items-center justify-center transition-colors shadow-sm" title="Share WA"><i class="fa-brands fa-whatsapp text-lg"></i></button>
-                                </div>
-                            </td>
-                        `;
-                    }
-                    tbody.appendChild(tr);
-                });
-                
-                table.appendChild(tbody);
-                tableWrap.appendChild(table);
-                container.appendChild(tableWrap);
-
-            } else {
-                container.className = "grid grid-cols-1 lg:grid-cols-2 gap-6 w-full";
-                filteredActivities.forEach(act => {
-                    const isEditing = editingActivityId === act.id;
-                    const card = document.createElement('div');
-                    card.className = `bg-white rounded-2xl border ${isEditing ? 'border-kemkes-turquoise shadow-md ring-1 ring-kemkes-turquoise/30' : 'border-gray-100 shadow-sm hover:shadow-md'} transition-shadow p-5 flex flex-col relative overflow-hidden group`;
-                    
-                    const statusColor = act.statusSuratTugas === 'Tersedia' ? 'bg-kemkes-turquoise' : 'bg-amber-400';
-                    
-                    card.innerHTML = `
-                        <div class="absolute left-0 top-0 bottom-0 w-1 ${statusColor}"></div>
-                        <div class="flex justify-between items-start mb-3 pl-2 gap-2">
-                            <div class="w-full">
-                                ${isEditing ? `<input type="text" id="edit_nama_${act.id}" class="edit-input font-bold text-lg mb-1" value="${act.nama}">` : `<h3 class="font-bold text-gray-800 text-lg leading-tight w-full pr-1">${act.nama}</h3>`}
-                            </div>
-                            ${!isEditing ? `<span class="text-[10px] uppercase font-bold px-2 py-1 rounded-full whitespace-nowrap ${act.statusSuratTugas === 'Tersedia' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}">ST: ${act.statusSuratTugas}</span>` : ''}
-                        </div>
-                        
-                        <div class="space-y-2 mb-4 pl-2 flex-grow">
-                            <div class="text-sm text-gray-600 flex items-center gap-2">
-                                <i class="fa-regular fa-calendar text-kemkes-grey w-4 text-center"></i>
-                                <div class="flex-1 w-full overflow-hidden">${isEditing ? `<input type="date" id="edit_tanggal_${act.id}" class="edit-input text-sm" value="${act.tanggal}">` : `<span class="truncate font-medium">${window.formatDate(act.tanggal)}</span>`}</div>
-                            </div>
-                            <div class="text-sm text-gray-600 flex items-center gap-2">
-                                <i class="fa-solid fa-location-dot text-kemkes-grey w-4 text-center"></i>
-                                <div class="flex-1 w-full overflow-hidden">${isEditing ? `<input type="text" id="edit_tempat_${act.id}" class="edit-input text-sm" value="${act.tempat}">` : `<span class="truncate">${act.tempat}</span>`}</div>
-                            </div>
-                            <div class="pt-2">
-                                <p class="text-[10px] font-semibold text-gray-500 mb-1 uppercase tracking-wider">Petugas Pelaksana:</p>
-                                <div class="text-sm text-gray-700 bg-gray-50 p-2 rounded-lg border border-gray-100 max-h-24 overflow-y-auto w-full">
-                                    ${window.formatPetugasList(act.petugas, isEditing, act.id)}
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-2 gap-2 mb-4 bg-gray-50 p-3 rounded-xl border border-gray-100 ml-2">
-                            ${window.createLinkElement(act.suratMasuk, act.fileSuratMasukName, "Permohonan", "fa-solid fa-envelope-open-text", act.id, 'suratMasuk', isEditing)}
-                            ${window.createLinkElement(act.suratTugas, act.fileSuratTugasName, "Surat Tugas", "fa-solid fa-file-signature", act.id, 'suratTugas', isEditing)}
-                            ${window.createLinkElement(act.dokumentasi, "", "Dokumentasi", "fa-regular fa-images", act.id, 'dokumentasi', isEditing)}
-                            ${window.createLinkElement(act.laporan, "", "Laporan", "fa-solid fa-file-lines", act.id, 'laporan', isEditing)}
-                        </div>
-                        
-                        <div class="mt-auto pt-3 border-t border-gray-100 pl-2 flex justify-between items-center h-10">
-                            <div class="flex items-center gap-1">
-                                ${isEditing ? `
-                                    <button onclick="window.saveEdit('${act.id}')" class="flex items-center gap-1 bg-kemkes-turquoise hover:bg-kemkes-darkTurquoise text-white px-3 py-1.5 rounded-lg text-xs font-medium transition-colors"><i class="fa-solid fa-check"></i> Simpan</button>
-                                    <button onclick="window.cancelEdit()" class="flex items-center gap-1 bg-gray-200 hover:bg-gray-300 text-gray-700 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors">Batal</button>
-                                ` : `
-                                    <button onclick="window.startEdit('${act.id}')" class="text-xs text-gray-500 hover:text-kemkes-turquoise font-medium transition-colors p-1" title="Edit Kegiatan"><i class="fa-solid fa-pencil"></i> Edit</button>
-                                    <button onclick="window.deleteActivity('${act.id}')" class="text-xs text-gray-500 hover:text-red-500 font-medium transition-colors p-1 ml-1" title="Hapus Kegiatan"><i class="fa-solid fa-trash-can"></i></button>
-                                `}
-                            </div>
-                            ${!isEditing ? `<button onclick="window.shareToWA('${act.id}')" class="flex items-center gap-2 bg-[#25D366] hover:bg-[#128C7E] text-white px-3 py-1.5 rounded-lg text-sm font-medium transition-colors shadow-sm ml-auto"><i class="fa-brands fa-whatsapp text-lg"></i> <span class="hidden sm:inline">Share Info</span></button>` : ''}
-                        </div>
-                    `;
-                    container.appendChild(card);
-                });
-            }
-        }
-
-        window.filterActivities = function() { window.renderActivities(document.getElementById('searchInput').value); }
-        window.startEdit = function(id) { editingActivityId = id; window.renderActivities(document.getElementById('searchInput').value); }
-        window.cancelEdit = function() { editingActivityId = null; window.renderActivities(document.getElementById('searchInput').value); }
-
-        window.saveEdit = function(id) {
-            const index = activities.findIndex(a => a.id === id);
-            if (index !== -1) {
-                const newSuratTugas = document.getElementById(`edit_suratTugas_${id}`).value;
-                const petugasItems = document.querySelectorAll(`#edit_petugas_container_${id} .edit-petugas-item`);
-                const newPetugasArray = [];
-                petugasItems.forEach(item => {
-                    const n = item.querySelector('.ptg-nama').value.trim();
-                    const w = item.querySelector('.ptg-wa').value.trim();
-                    if (n) newPetugasArray.push({ id: 'ptg_' + Date.now() + Math.random(), nama: n, wa: w });
-                });
-
-                activities[index] = {
-                    ...activities[index],
-                    nama: document.getElementById(`edit_nama_${id}`).value,
-                    tanggal: document.getElementById(`edit_tanggal_${id}`).value,
-                    tempat: document.getElementById(`edit_tempat_${id}`).value,
-                    suratMasuk: document.getElementById(`edit_suratMasuk_${id}`).value,
-                    suratTugas: newSuratTugas,
-                    dokumentasi: document.getElementById(`edit_dokumentasi_${id}`).value,
-                    laporan: document.getElementById(`edit_laporan_${id}`).value,
-                    petugas: newPetugasArray,
-                    statusSuratTugas: newSuratTugas || activities[index].fileSuratTugasName ? "Tersedia" : "Belum Ada"
-                };
-
-                try {
-                    activities.sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal));
-                    saveToLocal();
-                    window.updateDatabasePetugas(newPetugasArray);
-                    
-                    editingActivityId = null;
-                    window.renderActivities();
-                    window.showToast("Data kegiatan diperbarui!");
-                } catch (error) {
-                    console.error(error);
-                    window.showToast("Gagal memperbarui data", true);
-                }
-            }
-        }
-
-        window.deleteActivity = function(id) {
-            if (confirm("Apakah Anda yakin ingin menghapus kegiatan ini?")) {
-                activities = activities.filter(a => a.id !== id);
-                saveToLocal();
-                window.renderActivities();
-                window.showToast("Kegiatan berhasil dihapus.");
-            }
-        }
-
-        window.shareToWA = function(id) {
-            const act = activities.find(a => a.id === id);
-            if (!act) return;
-
-            const modal = document.getElementById('waModal');
-            const listContainer = document.getElementById('waModalList');
-            listContainer.innerHTML = '';
-
-            if (!act.petugas || act.petugas.length === 0) {
-                listContainer.innerHTML = '<p class="text-xs text-red-500 italic py-2">Belum ada petugas terdaftar pada kegiatan ini.</p>';
-                modal.classList.remove('hidden');
-                return;
-            }
-
-            act.petugas.forEach(p => {
-                const waClean = p.wa ? p.wa.replace(/[^0-9]/g, '') : '';
-                const btnItem = document.createElement('div');
-                btnItem.className = "flex items-center justify-between p-3 bg-gray-50 hover:bg-green-50 rounded-xl border border-gray-200 transition-colors";
-                btnItem.innerHTML = `
-                    <div>
-                        <p class="font-semibold text-gray-800 text-sm">${p.nama}</p>
-                        <p class="text-xs text-gray-500">${p.wa ? `<i class="fa-brands fa-whatsapp text-green-500"></i> ${p.wa}` : '<span class="text-amber-500">No. WhatsApp belum diisi</span>'}</p>
-                    </div>
-                    <button onclick="window.sendWAToOfficer('${encodeURIComponent(act.nama)}', '${encodeURIComponent(window.formatDate(act.tanggal))}', '${encodeURIComponent(act.tempat)}', '${encodeURIComponent(act.suratTugas || (act.fileSuratTugasName ? 'File Fisik: ' + act.fileSuratTugasName : '-'))}', '${waClean}')" 
-                        class="px-3 py-1.5 bg-[#25D366] hover:bg-[#128C7E] text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-sm">
-                        <i class="fa-brands fa-whatsapp text-sm">}</i> Kirim
-                    </button>
-                `;
-                listContainer.appendChild(btnItem);
-            });
-
-            modal.classList.remove('hidden');
-        }
-
-        window.closeWAModal = function() {
-            document.getElementById('waModal').classList.add('hidden');
-        }
-
-        window.sendWAToOfficer = function(nama, tanggal, tempat, suratTugas, waNumber) {
-            const decodedNama = decodeURIComponent(nama);
-            const decodedTanggal = decodeURIComponent(tanggal);
-            const decodedTempat = decodeURIComponent(tempat);
-            const decodedSurat = decodeURIComponent(suratTugas);
-
-            // Exact requested WhatsApp message template
-            let message = `Yth. Bapak/Ibu Petugas Medis\n\n`;
-            message += `Berikut kami kirimkan surat tugas terkait:\n\n`;
-            message += `Nama Kegiatan: ${decodedNama}\n`;
-            message += `Tanggal Kegiatan: ${decodedTanggal}\n`;
-            message += `Lokasi Kegiatan: ${decodedTempat}\n`;
-            message += `Link Surat Tugas/Keterangan: ${decodedSurat}\n\n`;
-            message += `Terima kasih atas partisipasi Bapak/Ibu/Dokter sekalian\n\n`;
-            message += `*Instalasi Promosi Kesehatan*\n`;
-            message += `*RS Kemenkes Surabaya*`;
-
-            const encodedMessage = encodeURIComponent(message);
-            
-            if (waNumber) {
-                window.open(`https://wa.me/${waNumber}?text=${encodedMessage}`, '_blank');
-            } else {
-                window.open(`https://wa.me/?text=${encodedMessage}`, '_blank');
-            }
-            window.closeWAModal();
-        }
-
-        window.renderDatabasePetugas = function() {
-            const tbody = document.getElementById('petugasTableBody');
-            tbody.innerHTML = '';
-            
-            if(databasePetugas.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="3" class="px-6 py-8 text-center text-gray-400 italic">Belum ada data petugas. Tambahkan melalui form kegiatan.</td></tr>`;
-                return;
-            }
-
-            databasePetugas.forEach((p, index) => {
-                tbody.innerHTML += `
-                    <tr class="hover:bg-gray-50 transition-colors">
-                        <td class="px-6 py-4">${index + 1}</td>
-                        <td class="px-6 py-4 font-medium text-gray-800">${p.nama}</td>
-                        <td class="px-6 py-4">
-                            ${p.wa ? `<a href="https://wa.me/${p.wa.replace(/[^0-9]/g, '')}" target="_blank" class="text-green-600 hover:text-green-700 flex items-center gap-1.5 w-fit"><i class="fa-brands fa-whatsapp text-lg"></i> ${p.wa}</a>` : '<span class="text-gray-400 italic">-</span>'}
-                        </td>
-                    </tr>
-                `;
-            });
-        }
-
-        window.renderArsipSurat = function() {
-            const tbody = document.getElementById('arsipTableBody');
-            tbody.innerHTML = '';
-            
-            let hasFiles = false;
-
-            activities.forEach(act => {
-                const addRow = (jenis, url, fileName, icon, color) => {
-                    hasFiles = true;
-                    tbody.innerHTML += `
-                        <tr class="hover:bg-gray-50 transition-colors">
-                            <td class="px-6 py-4">${window.formatDate(act.tanggal)}</td>
-                            <td class="px-6 py-4 font-medium text-gray-800 max-w-[200px] truncate" title="${act.nama}">${act.nama}</td>
-                            <td class="px-6 py-4"><span class="px-3 py-1 rounded-full text-xs font-semibold ${color}"><i class="${icon} mr-1"></i> ${jenis}</span></td>
-                            <td class="px-6 py-4 text-center">
-                                ${url ? `<a href="${url}" target="_blank" class="px-4 py-1.5 bg-gray-100 hover:bg-kemkes-turquoise hover:text-white text-gray-700 rounded-lg text-xs font-medium transition-colors">Buka Tautan</a>` : 
-                                 (fileName ? `<span class="px-4 py-1.5 bg-gray-100 text-gray-500 rounded-lg text-xs font-medium cursor-help" title="${fileName}"><i class="fa-solid fa-file"></i> Berkas Fisik</span>` : '-')}
-                            </td>
-                        </tr>
-                    `;
-                };
-
-                if (act.suratMasuk || act.fileSuratMasukName) addRow("Permohonan", act.suratMasuk, act.fileSuratMasukName, "fa-solid fa-envelope", "bg-blue-100 text-blue-700");
-                if (act.suratTugas || act.fileSuratTugasName) addRow("Surat Tugas", act.suratTugas, act.fileSuratTugasName, "fa-solid fa-file-signature", "bg-purple-100 text-purple-700");
-                if (act.laporan) addRow("Laporan", act.laporan, "", "fa-solid fa-file-lines", "bg-green-100 text-green-700");
-                if (act.dokumentasi) addRow("Dokumentasi", act.dokumentasi, "", "fa-regular fa-images", "bg-orange-100 text-orange-700");
-            });
-
-            if(!hasFiles) {
-                tbody.innerHTML = `<tr><td colspan="4" class="px-6 py-8 text-center text-gray-400 italic">Belum ada dokumen yang diunggah pada kegiatan apa pun.</td></tr>`;
-            }
-        }
-
-        document.addEventListener('DOMContentLoaded', () => {
-            const style = document.createElement('style');
-            style.innerHTML = `@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }`;
-            document.head.appendChild(style);
-        });
-    </script>
+    <nav class="max-w-7xl mx-auto px-4 mt-2 flex overflow-x-auto">
+      <button class="tab" data-t="dash" onclick="go('dash')"><i class="fa-solid fa-chart-line mr-1"></i>Dashboard</button>
+      <button class="tab" data-t="st" onclick="go('st')"><i class="fa-solid fa-file-signature mr-1"></i>Surat Tugas</button>
+      <button class="tab" data-t="mkt" onclick="go('mkt')"><i class="fa-solid fa-sack-dollar mr-1"></i>Marketing: Cost &amp; Revenue</button>
+      <button class="tab" data-t="mon" onclick="go('mon')"><i class="fa-solid fa-list-check mr-1"></i>Monitoring</button>
+      <button class="tab" data-t="ptg" onclick="go('ptg')"><i class="fa-solid fa-users mr-1"></i>Petugas</button>
+    </nav>
+  </header>
+  <main id="main" class="max-w-7xl mx-auto p-4 md:p-6 pb-24"></main>
+</div>
+
+<!-- MODAL FORM -->
+<div id="fm" class="hidden fixed inset-0 z-40 bg-gray-900/50 backdrop-blur-sm overflow-y-auto p-4">
+  <form id="af" class="card max-w-3xl mx-auto my-4 p-6 space-y-5">
+    <div class="flex justify-between items-center border-b pb-3"><h3 id="ft" class="font-bold text-lg"></h3><button type="button" onclick="closeForm()" class="text-gray-400 hover:text-red-500"><i class="fa-solid fa-times text-lg"></i></button></div>
+    <div class="grid md:grid-cols-2 gap-4 text-sm">
+      <label class="md:col-span-2">Nama Kegiatan *<input id="f_nama" required class="inp mt-1"></label>
+      <label>Tanggal *<input type="date" id="f_tgl" required class="inp mt-1"></label>
+      <label>Tempat *<input id="f_tempat" required class="inp mt-1"></label>
+      <label>Nama Klien / Mitra<input id="f_klien" class="inp mt-1" placeholder="Contoh: PT KAI, BSI Maslahat"></label>
+      <label>Kategori<select id="f_kat" class="inp mt-1"><option>Penyuluhan</option><option>Hospitalk</option><option>Pameran / Event</option><option>Kerjasama / Sponsor</option><option>Layanan Unggulan</option><option>Lainnya</option></select></label>
+    </div>
+    <div class="bg-amber-50 border border-amber-100 rounded-xl p-4 text-sm space-y-2">
+      <p class="font-semibold"><i class="fa-solid fa-file-signature text-amber-600"></i> Surat Tugas / Keterangan</p>
+      <input id="f_st" type="url" class="inp" placeholder="Link G-Drive surat tugas (kosongkan jika belum ada)">
+      <label class="flex items-center gap-2 text-xs text-gray-600"><input type="checkbox" id="f_stok"> Surat tugas sudah ada (tanpa link)</label>
+    </div>
+    <div class="grid md:grid-cols-3 gap-3 text-sm">
+      <label>Link Surat Permohonan<input id="f_sm" type="url" class="inp mt-1"></label>
+      <label>Link Laporan<input id="f_lap" type="url" class="inp mt-1"></label>
+      <label>Link Dokumentasi<input id="f_dok" type="url" class="inp mt-1"></label>
+    </div>
+    <div class="bg-teal-50 border border-teal-100 rounded-xl p-4 space-y-3 text-sm">
+      <p class="font-semibold"><i class="fa-solid fa-sack-dollar text-[#00A89D]"></i> Marketing: Cost, Revenue &amp; Konversi</p>
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+        <label>Cost (Rp)<input id="f_cost" type="number" min="0" class="inp mt-1"></label>
+        <label>Revenue (Rp)<input id="f_rev" type="number" min="0" class="inp mt-1"></label>
+        <label>Target Peserta<input id="f_target" type="number" min="0" class="inp mt-1"></label>
+        <label>Peserta Hadir<input id="f_hadir" type="number" min="0" class="inp mt-1"></label>
+        <label>Pasien Terkonversi<input id="f_konv" type="number" min="0" class="inp mt-1"></label>
+      </div>
+    </div>
+    <div class="text-sm">
+      <p class="font-medium mb-1">Foto Kegiatan (satu foto)</p>
+      <div class="flex items-center gap-3"><input type="file" id="f_foto" accept="image/*" class="text-xs"><img id="f_prev" class="h-16 rounded hidden"><button type="button" id="f_del" class="text-xs text-red-500 hidden" onclick="foto='';prev()">Hapus foto</button></div>
+    </div>
+    <div class="text-sm">
+      <p class="font-medium mb-1">Petugas Pelaksana</p>
+      <div id="pgl" class="space-y-1 mb-2"></div>
+      <div class="flex gap-2"><input id="p_n" list="dl" class="inp" placeholder="Nama petugas" oninput="const p=P.find(x=>x.nama==this.value);if(p)p_w.value=p.wa||''"><datalist id="dl"></datalist><input id="p_w" class="inp" placeholder="No WA (628...)"><button type="button" class="btn b2" onclick="addPg()"><i class="fa-solid fa-plus"></i></button></div>
+    </div>
+    <div class="flex justify-end gap-2 border-t pt-4"><button type="button" class="btn b2" onclick="closeForm()">Batal</button><button class="btn b1"><i class="fa-solid fa-save"></i> Simpan</button></div>
+  </form>
+</div>
+
+<!-- MODAL WA -->
+<div id="wm" class="hidden fixed inset-0 z-50 bg-gray-900/50 flex items-center justify-center p-4" onclick="if(event.target==this)this.classList.add('hidden')">
+  <div class="card p-6 max-w-md w-full"><h3 class="font-bold mb-3"><i class="fa-brands fa-whatsapp text-green-500"></i> Kirim Surat Tugas ke Petugas</h3><div id="wl" class="space-y-2 max-h-64 overflow-y-auto"></div><div class="text-right mt-3"><button class="btn b2" onclick="wm.classList.add('hidden')">Tutup</button></div></div>
+</div>
+<div id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>+v||0, rp=n=>'Rp'+Math.round(n).toLocaleString('id-ID');
+const fd=d=>d?new Date(d+'T00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}):'-';
+const mk=d=>(d||'').slice(0,7), mname=k=>new Date(k+'-01T00:00').toLocaleDateString('id-ID',{month:'long',year:'numeric'});
+const pct=(a,b)=>b?Math.round(a/b*1000)/10:0, sum=(l,k)=>l.reduce((s,a)=>s+num(a[k]),0);
+const hasST=a=>!!(a.suratTugas||a.stOk||a.statusSuratTugas==='Tersedia');
+const today=new Date().toISOString().slice(0,10);
+const url=u=>/^https?:\/\//i.test(u||'')?esc(u):'';
+const lk=(u,ic,t)=>url(u)?`<a href="${url(u)}" target="_blank" rel="noopener" class="text-xs text-[#00837B] hover:underline mr-3 whitespace-nowrap"><i class="${ic}"></i> ${t}</a>`:`<span class="text-xs text-gray-300 mr-3 whitespace-nowrap"><i class="${ic}"></i> ${t}</span>`;
+const ld=k=>{try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(e){return[]}};
+let A=ld('promkes_activities'),P=ld('promkes_petugas'),tab='dash',M='',stf='all',q='',pg=[],editId=null,foto='',charts={};
+A.forEach(a=>{a.petugas=a.petugas||[]});
+const save=()=>{try{localStorage.setItem('promkes_activities',JSON.stringify(A));localStorage.setItem('promkes_petugas',JSON.stringify(P))}catch(e){toast('Penyimpanan penuh. Hapus foto lama.',1)}};
+function toast(m,err){const t=$('toast');t.textContent=m;t.style.background=err?'#EF4444':'#00A89D';t.className='show';setTimeout(()=>t.className='',2800)}
+const list=()=>A.filter(a=>(!M||mk(a.tanggal)==M)&&(!q||(a.nama+a.tempat+(a.klien||'')+a.petugas.map(p=>p.nama).join(' ')).toLowerCase().includes(q))).sort((x,y)=>y.tanggal.localeCompare(x.tanggal));
+function tot(l){const c=sum(l,'cost'),r=sum(l,'revenue'),h=sum(l,'hadir'),k=sum(l,'konversi');return{c,r,h,k,p:r-c,roi:c?Math.round((r-c)/c*100):0,cr:pct(k,h),cpp:k?c/k:0,n:l.length,nst:l.filter(a=>!hasST(a)).length}}
+const kpi=(i,l,v,s='')=>`<div class="card p-4"><div class="text-xs text-gray-500"><i class="fa-solid ${i} text-[#00A89D] mr-1"></i>${l}</div><div class="text-xl font-bold mt-1">${v}</div><div class="text-[11px] text-gray-400 min-h-[1rem]">${s}</div></div>`;
+const empty=()=>`<div class="card p-12 text-center text-gray-400"><i class="fa-regular fa-folder-open text-3xl mb-2"></i><p>Belum ada kegiatan pada filter ini.</p><button class="btn b1 mt-3" onclick="openForm()">Tambah Kegiatan</button></div>`;
+const search=()=>`<input class="inp md:w-72" placeholder="Cari kegiatan, klien, petugas..." value="${esc(q)}" oninput="q=this.value.toLowerCase();render(1)">`;
+
+/* ---------- LOGIN & NAV ---------- */
+const USER={nama:'Hamidah Indrihapsari',hash:'128e8da1c43c467c49fca5c928cb828235704e69392a2d499bd48e715151c7b5',pw:'16f9787ed788d1259370bde01b628b6e94110db324c3248648bc8267f160cf4a'};
+const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+$('lf').onsubmit=async e=>{e.preventDefault();const u=$('lu').value.trim().replace(/\s/g,'');
+ if(await sha(u)!==USER.hash)return toast('Username / NIP tidak dikenali',1);
+ if(await sha(u+':'+$('lp').value)!==USER.pw)return toast('Password salah',1);
+ $('login').classList.add('hidden');$('app').classList.remove('hidden');$('un').textContent=USER.nama;toast('Selamat datang, '+USER.nama+'!');render()};
+function go(t){tab=t;render()}
+function fillMonths(){const ks=[...new Set(A.map(a=>mk(a.tanggal)).filter(Boolean))].sort().reverse();if(M&&!ks.includes(M))M='';$('mSel').innerHTML='<option value="">Semua bulan</option>'+ks.map(k=>`<option value="${k}" ${k==M?'selected':''}>${mname(k)}</option>`).join('')}
+function render(keepFocus){Object.values(charts).forEach(c=>c.destroy());charts={};fillMonths();
+ document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.t==tab));
+ $('dl').innerHTML=P.map(p=>`<option value="${esc(p.nama)}">`).join('');
+ $('main').innerHTML=`<div class="fi">${({dash,st,mkt,mon:monit,ptg})[tab]()}</div>`;
+ if(tab=='dash'&&A.length)draw();
+ if(keepFocus){const i=$('main').querySelector('input[oninput]');if(i){i.focus();i.setSelectionRange(99,99)}}}
+
+/* ---------- DASHBOARD ---------- */
+function dash(){const l=list(),t=tot(l);
+ const need=l.filter(a=>!hasST(a)).sort((a,b)=>a.tanggal.localeCompare(b.tanggal)).slice(0,6);
+ const top=l.filter(a=>num(a.cost)||num(a.revenue)).sort((a,b)=>(num(b.revenue)-num(b.cost))-(num(a.revenue)-num(a.cost))).slice(0,5);
+ return `<div class="mb-4"><h2 class="text-xl font-bold">Dashboard Perkembangan Marketing</h2><p class="text-sm text-gray-500">${M?mname(M):'Seluruh periode'}: angka ringkasan mengikuti filter bulan; grafik tren menampilkan semua bulan.</p></div>
+ <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
+ ${kpi('fa-calendar-check','Total Kegiatan',t.n,`${t.n-t.nst} sudah / ${t.nst} belum surat tugas`)}
+ ${kpi('fa-coins','Total Cost',rp(t.c))}
+ ${kpi('fa-sack-dollar','Total Revenue',rp(t.r))}
+ ${kpi('fa-chart-line','Profit',`<span class="${t.p<0?'text-red-600':'text-green-600'}">${rp(t.p)}</span>`,'ROI '+t.roi+'%')}
+ ${kpi('fa-user-group','Peserta Hadir',t.h.toLocaleString('id-ID'),'target '+sum(l,'target').toLocaleString('id-ID'))}
+ ${kpi('fa-user-check','Pasien Terkonversi',t.k.toLocaleString('id-ID'),'konversi '+t.cr+'% dari hadir')}
+ ${kpi('fa-hand-holding-dollar','Biaya / Pasien Baru',t.k?rp(t.cpp):'-','cost &divide; konversi')}
+ ${kpi('fa-scale-balanced','Revenue / Rp1 Cost',t.c?(t.r/t.c).toFixed(2):'-')}
+ </div>
+ ${need.length?`<div class="card p-4 mb-3 border-amber-200 bg-amber-50"><p class="font-semibold text-sm text-amber-800 mb-2"><i class="fa-solid fa-triangle-exclamation"></i> Belum ada surat tugas (${t.nst})</p>${need.map(a=>`<p class="text-xs text-amber-900">${fd(a.tanggal)} · ${esc(a.nama)}</p>`).join('')}<button class="text-xs text-amber-700 underline mt-1" onclick="stf='belum';go('st')">Lihat semua</button></div>`:''}
+ ${A.length?`<div class="grid lg:grid-cols-2 gap-3 mb-3">
+ <div class="card p-4"><p class="font-semibold text-sm mb-2">Cost vs Revenue per Bulan</p><div class="h-64"><canvas id="c1"></canvas></div></div>
+ <div class="card p-4"><p class="font-semibold text-sm mb-2">Peserta Hadir vs Pasien Terkonversi</p><div class="h-64"><canvas id="c2"></canvas></div></div>
+ <div class="card p-4"><p class="font-semibold text-sm mb-2">Revenue per Kategori</p><div class="h-64"><canvas id="c3"></canvas></div></div>
+ <div class="card p-4"><p class="font-semibold text-sm mb-2">5 Kegiatan Profit Tertinggi</p>${top.length?`<table class="tb w-full"><tr><th>Kegiatan</th><th>Profit</th><th>ROI</th></tr>${top.map(a=>{const p=num(a.revenue)-num(a.cost);return `<tr><td>${esc(a.nama)}<div class="text-[11px] text-gray-400">${fd(a.tanggal)}</div></td><td class="${p<0?'text-red-600':'text-green-600'} font-semibold">${rp(p)}</td><td>${num(a.cost)?Math.round(p/num(a.cost)*100)+'%':'-'}</td></tr>`}).join('')}</table>`:'<p class="text-xs text-gray-400">Isi cost &amp; revenue pada kegiatan.</p>'}</div>
+ </div>`:empty()}`}
+function draw(){const g={};A.forEach(a=>{if(a.tanggal)(g[mk(a.tanggal)]=g[mk(a.tanggal)]||[]).push(a)});
+ const ks=Object.keys(g).sort(),lb=ks.map(mname),by=k=>ks.map(x=>sum(g[x],k));
+ const ch=(id,cfg)=>{cfg.options={...cfg.options,responsive:true,maintainAspectRatio:false};charts[id]=new Chart($(id),cfg)};
+ const cost=by('cost'),rev=by('revenue'),had=by('hadir'),kon=by('konversi');
+ ch('c1',{data:{labels:lb,datasets:[{type:'bar',label:'Cost',data:cost,backgroundColor:'#f59e0b'},{type:'bar',label:'Revenue',data:rev,backgroundColor:'#00A89D'},{type:'line',label:'Profit',data:rev.map((r,i)=>r-cost[i]),borderColor:'#1f2937',tension:.3}]}});
+ ch('c2',{data:{labels:lb,datasets:[{type:'bar',label:'Hadir',data:had,backgroundColor:'#93c5fd'},{type:'bar',label:'Terkonversi',data:kon,backgroundColor:'#00837B'},{type:'line',label:'Konversi %',data:had.map((h,i)=>pct(kon[i],h)),borderColor:'#C2D500',yAxisID:'y1',tension:.3}]},options:{scales:{y1:{position:'right',grid:{drawOnChartArea:false},ticks:{callback:v=>v+'%'}}}}});
+ const kt={};A.forEach(a=>{const k=a.kategori||'Lainnya';kt[k]=(kt[k]||0)+num(a.revenue)});
+ ch('c3',{type:'doughnut',data:{labels:Object.keys(kt),datasets:[{data:Object.values(kt),backgroundColor:['#00A89D','#00837B','#C2D500','#f59e0b','#60a5fa','#a78bfa']}]},options:{plugins:{legend:{position:'right'}}}})}
+
+/* ---------- SURAT TUGAS ---------- */
+function st(){const all=list(),b=all.filter(a=>!hasST(a)).length;let l=all;
+ if(stf=='belum')l=all.filter(a=>!hasST(a));if(stf=='sudah')l=all.filter(hasST);
+ const chip=(k,t)=>`<button class="chip ${stf==k?'on':''}" onclick="stf='${k}';render()">${t}</button>`;
+ return `<div class="flex flex-wrap items-end justify-between gap-3 mb-4"><div><h2 class="text-xl font-bold">Surat Tugas / Keterangan</h2><p class="text-sm text-gray-500">Bedakan kegiatan yang sudah dan belum memiliki surat tugas.</p></div>${search()}</div>
+ <div class="flex gap-2 mb-4">${chip('all','Semua ('+all.length+')')}${chip('belum','Belum Ada ('+b+')')}${chip('sudah','Sudah Ada ('+(all.length-b)+')')}</div>
+ ${l.length?`<div class="grid lg:grid-cols-2 gap-4">${l.map(a=>{const ok=hasST(a);return `<div class="card p-4 relative pl-5 overflow-hidden"><div class="absolute left-0 top-0 bottom-0 w-1.5 ${ok?'bg-[#00A89D]':'bg-amber-400'}"></div>
+ <div class="flex justify-between gap-2"><h3 class="font-bold leading-tight">${esc(a.nama)}</h3><span class="bdg ${ok?'ok':'no'}">${ok?'Sudah ada':'Belum ada'}</span></div>
+ <p class="text-sm text-gray-600 mt-2"><i class="fa-regular fa-calendar w-4"></i> ${fd(a.tanggal)} &nbsp;<i class="fa-solid fa-location-dot w-4"></i> ${esc(a.tempat)}</p>
+ ${a.klien?`<p class="text-xs text-gray-500 mt-1"><i class="fa-solid fa-handshake w-4"></i> ${esc(a.klien)}</p>`:''}
+ <p class="text-xs mt-2 text-gray-600"><b>Petugas:</b> ${a.petugas.length?a.petugas.map(p=>esc(p.nama)).join(', '):'<i class="text-gray-400">belum ada</i>'}</p>
+ <div class="mt-2">${lk(a.suratTugas,'fa-solid fa-file-signature','Surat Tugas')}${lk(a.suratMasuk,'fa-solid fa-envelope-open-text','Permohonan')}${lk(a.laporan,'fa-solid fa-file-lines','Laporan')}${lk(a.dokumentasi,'fa-regular fa-images','Dokumentasi')}</div>
+ <div class="flex justify-between items-center border-t mt-3 pt-3"><div><button class="text-gray-500 hover:text-[#00A89D] p-1" onclick="openForm('${a.id}')" title="Edit"><i class="fa-solid fa-pencil"></i></button><button class="text-gray-500 hover:text-red-500 p-1 ml-1" onclick="del('${a.id}')" title="Hapus"><i class="fa-solid fa-trash-can"></i></button></div>
+ <button class="btn text-white bg-[#25D366] hover:bg-[#128C7E]" onclick="wa('${a.id}')"><i class="fa-brands fa-whatsapp"></i> Kirim ke Petugas</button></div></div>`}).join('')}</div>`:empty()}`}
+
+/* ---------- MARKETING ---------- */
+function mkt(){const l=list(),t=tot(l);
+ return `<div class="flex flex-wrap items-end justify-between gap-3 mb-4"><div><h2 class="text-xl font-bold">Marketing: Cost &amp; Revenue</h2><p class="text-sm text-gray-500">Biaya, pendapatan, peserta hadir, dan pasien terkonversi per kegiatan.</p></div>${search()}</div>
+ <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">${kpi('fa-coins','Cost',rp(t.c))}${kpi('fa-sack-dollar','Revenue',rp(t.r))}${kpi('fa-chart-line','Profit',`<span class="${t.p<0?'text-red-600':'text-green-600'}">${rp(t.p)}</span>`,'ROI '+t.roi+'%')}${kpi('fa-user-check','Konversi',t.cr+'%',t.k+' dari '+t.h+' hadir')}</div>
+ ${l.length?`<div class="card overflow-x-auto"><table class="tb w-full"><tr><th>Tanggal</th><th>Kegiatan</th><th>Klien</th><th>Hadir</th><th>Konversi</th><th>Conv %</th><th>Cost</th><th>Revenue</th><th>Profit</th><th>ROI</th><th></th></tr>
+ ${l.map(a=>{const c=num(a.cost),r=num(a.revenue),p=r-c;return `<tr><td class="whitespace-nowrap">${fd(a.tanggal)}</td><td class="font-medium min-w-[180px]">${esc(a.nama)}<div class="text-[11px] text-gray-400">${esc(a.kategori||'')}</div></td><td>${esc(a.klien||'-')}</td><td>${num(a.hadir)}${num(a.target)?`<span class="text-gray-400">/${num(a.target)}</span>`:''}</td><td>${num(a.konversi)}</td><td>${pct(num(a.konversi),num(a.hadir))}%</td><td class="whitespace-nowrap">${rp(c)}</td><td class="whitespace-nowrap">${rp(r)}</td><td class="whitespace-nowrap font-semibold ${p<0?'text-red-600':'text-green-600'}">${rp(p)}</td><td>${c?Math.round(p/c*100)+'%':'-'}</td><td><button class="text-gray-500 hover:text-[#00A89D]" onclick="openForm('${a.id}')"><i class="fa-solid fa-pencil"></i></button></td></tr>`}).join('')}
+ <tr class="font-bold bg-gray-50"><td colspan="3">TOTAL</td><td>${t.h}</td><td>${t.k}</td><td>${t.cr}%</td><td>${rp(t.c)}</td><td>${rp(t.r)}</td><td class="${t.p<0?'text-red-600':'text-green-600'}">${rp(t.p)}</td><td>${t.roi}%</td><td></td></tr></table></div>`:empty()}`}
+
+/* ---------- MONITORING ---------- */
+function monit(){const l=list();
+ const items=a=>[hasST(a),!!a.suratMasuk,!!a.laporan,!!a.dokumentasi,!!a.foto,num(a.hadir)>0&&(num(a.cost)>0||num(a.revenue)>0)];
+ const ic=v=>v?'<i class="fa-solid fa-circle-check text-green-500"></i>':'<i class="fa-regular fa-circle text-gray-300"></i>';
+ return `<div class="flex flex-wrap items-end justify-between gap-3 mb-4"><div><h2 class="text-xl font-bold">Monitoring Kelengkapan</h2><p class="text-sm text-gray-500">Pantau dokumen dan data setiap kegiatan agar tidak ada yang terlewat.</p></div>${search()}</div>
+ ${l.length?`<div class="card overflow-x-auto"><table class="tb w-full"><tr><th>Tanggal</th><th>Kegiatan</th><th class="text-center">Surat Tugas</th><th class="text-center">Permohonan</th><th class="text-center">Laporan</th><th class="text-center">Dokumentasi</th><th class="text-center">Foto</th><th class="text-center">Data Hasil</th><th>Kelengkapan</th></tr>
+ ${l.map(a=>{const it=items(a),n=it.filter(Boolean).length,p=Math.round(n/6*100);const late=a.tanggal<today&&!a.laporan;
+ return `<tr><td class="whitespace-nowrap">${fd(a.tanggal)}<div class="text-[11px] ${a.tanggal>today?'text-blue-500':'text-gray-400'}">${a.tanggal>today?'akan datang':'selesai'}</div></td><td class="font-medium min-w-[180px]">${esc(a.nama)}${late?'<div class="text-[11px] text-red-500">Laporan belum dibuat</div>':''}</td>
+ ${it.map(v=>`<td class="text-center">${ic(v)}</td>`).join('')}<td class="min-w-[120px]"><div class="h-2 bg-gray-100 rounded-full"><div class="h-2 rounded-full ${p==100?'bg-green-500':p>=50?'bg-[#00A89D]':'bg-amber-400'}" style="width:${p}%"></div></div><span class="text-[11px] text-gray-500">${p}%</span> <button class="text-gray-400 hover:text-[#00A89D] ml-2" onclick="openForm('${a.id}')"><i class="fa-solid fa-pencil"></i></button></td></tr>`}).join('')}</table></div>`:empty()}`}
+
+/* ---------- PETUGAS ---------- */
+let pe=-1;
+function ptg(){return `<h2 class="text-xl font-bold mb-1">Database Petugas</h2><p class="text-sm text-gray-500 mb-4">Tambah, ubah, atau hapus petugas. Perubahan nama/nomor WA ikut diperbarui di semua kegiatan.</p>
+ <div class="card p-3 mb-3 flex flex-wrap gap-2"><input id="pn_n" class="inp md:!w-64" placeholder="Nama petugas baru"><input id="pn_w" class="inp md:!w-56" placeholder="No WA (628...)"><button class="btn b1" onclick="pAdd()"><i class="fa-solid fa-plus"></i> Tambah</button></div>
+ <div class="card overflow-x-auto"><table class="tb w-full"><tr><th>No</th><th>Nama</th><th>WhatsApp</th><th>Penugasan</th><th class="text-center">Aksi</th></tr>
+ ${P.length?P.map((p,i)=>pe==i?`<tr class="bg-teal-50"><td>${i+1}</td><td><input id="pe_n" class="inp" value="${esc(p.nama)}"></td><td><input id="pe_w" class="inp" value="${esc(p.wa)}"></td><td></td><td class="text-center whitespace-nowrap"><button class="btn b1" onclick="pSave(${i})">Simpan</button> <button class="btn b2" onclick="pe=-1;render()">Batal</button></td></tr>`
+ :`<tr><td>${i+1}</td><td class="font-medium">${esc(p.nama)}</td><td>${p.wa?`<a class="text-green-600" target="_blank" href="https://wa.me/${p.wa.replace(/\D/g,'')}"><i class="fa-brands fa-whatsapp"></i> ${esc(p.wa)}</a>`:'-'}</td><td>${A.filter(a=>a.petugas.some(x=>x.nama==p.nama)).length}</td><td class="text-center whitespace-nowrap"><button class="text-gray-500 hover:text-[#00A89D] p-1" onclick="pe=${i};render()" title="Edit"><i class="fa-solid fa-pencil"></i></button><button class="text-gray-500 hover:text-red-500 p-1 ml-1" onclick="pDel(${i})" title="Hapus"><i class="fa-solid fa-trash-can"></i></button></td></tr>`).join(''):'<tr><td colspan="5" class="text-center text-gray-400 py-6">Belum ada petugas.</td></tr>'}</table></div>`}
+const pSort=()=>P.sort((a,b)=>a.nama.localeCompare(b.nama));
+function pAdd(){const n=$('pn_n').value.trim(),w=$('pn_w').value.trim();if(!n)return toast('Nama petugas kosong',1);if(P.some(x=>x.nama.toLowerCase()==n.toLowerCase()))return toast('Nama sudah ada',1);P.push({nama:n,wa:w});pSort();save();render();toast('Petugas ditambahkan')}
+function pSave(i){const n=$('pe_n').value.trim(),w=$('pe_w').value.trim();if(!n)return toast('Nama kosong',1);if(P.some((x,j)=>j!=i&&x.nama.toLowerCase()==n.toLowerCase()))return toast('Nama sudah ada',1);
+ const old=P[i].nama;P[i]={nama:n,wa:w};A.forEach(a=>a.petugas.forEach(x=>{if(x.nama==old){x.nama=n;x.wa=w}}));pSort();pe=-1;save();render();toast('Petugas diperbarui')}
+function pDel(i){if(confirm('Hapus '+P[i].nama+' dari database? (Riwayat penugasan di kegiatan tidak berubah)')){P.splice(i,1);save();render();toast('Petugas dihapus')}}
+
+/* ---------- FORM ---------- */
+const V=(id,v)=>{const e=$(id);e.type=='checkbox'?e.checked=!!v:e.value=v??''};
+function openForm(id){editId=id||null;const a=A.find(x=>x.id==id)||{};$('ft').textContent=id?'Edit Kegiatan':'Input Kegiatan Baru';
+ V('f_nama',a.nama);V('f_tgl',a.tanggal);V('f_tempat',a.tempat);V('f_klien',a.klien);V('f_kat',a.kategori||'Penyuluhan');V('f_st',a.suratTugas);V('f_stok',hasST(a)&&!a.suratTugas);
+ V('f_sm',a.suratMasuk);V('f_lap',a.laporan);V('f_dok',a.dokumentasi);V('f_cost',a.cost);V('f_rev',a.revenue);V('f_target',a.target);V('f_hadir',a.hadir);V('f_konv',a.konversi);
+ $('f_foto').value='';pg=(a.petugas||[]).map(p=>({...p}));foto=a.foto||'';renderPg();prev();$('fm').classList.remove('hidden')}
+function closeForm(){$('fm').classList.add('hidden')}
+function renderPg(){$('pgl').innerHTML=pg.length?pg.map((p,i)=>`<div class="flex justify-between bg-gray-50 border rounded-lg px-3 py-1.5 text-xs"><span><b>${esc(p.nama)}</b> ${p.wa?`<span class="text-gray-500 ml-2">${esc(p.wa)}</span>`:''}</span><button type="button" class="text-red-400" onclick="pg.splice(${i},1);renderPg()"><i class="fa-solid fa-trash-can"></i></button></div>`).join(''):'<p class="text-xs text-gray-400 italic">Belum ada petugas.</p>'}
+function addPg(){const n=$('p_n').value.trim();if(!n)return toast('Nama petugas kosong',1);pg.push({nama:n,wa:$('p_w').value.trim()});$('p_n').value=$('p_w').value='';renderPg()}
+function prev(){$('f_prev').src=foto;$('f_prev').classList.toggle('hidden',!foto);$('f_del').classList.toggle('hidden',!foto)}
+$('f_foto').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{const s=Math.min(1,640/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);foto=c.toDataURL('image/jpeg',.7);prev()};i.src=r.result};r.readAsDataURL(f)};
+$('af').onsubmit=e=>{e.preventDefault();
+ if(!pg.length&&!confirm('Belum ada petugas. Tetap simpan?'))return;
+ const g=id=>$(id).value.trim(),st_=g('f_st');
+ const d={nama:g('f_nama'),tanggal:$('f_tgl').value,tempat:g('f_tempat'),klien:g('f_klien'),kategori:$('f_kat').value,suratTugas:st_,stOk:$('f_stok').checked,
+  statusSuratTugas:(st_||$('f_stok').checked)?'Tersedia':'Belum Ada',suratMasuk:g('f_sm'),laporan:g('f_lap'),dokumentasi:g('f_dok'),
+  cost:num(g('f_cost')),revenue:num(g('f_rev')),target:num(g('f_target')),hadir:num(g('f_hadir')),konversi:num(g('f_konv')),foto,petugas:pg};
+ if(d.konversi>d.hadir&&d.hadir&&!confirm('Pasien terkonversi lebih besar dari peserta hadir. Tetap simpan?'))return;
+ if(editId){const i=A.findIndex(a=>a.id==editId);A[i]={...A[i],...d}}else A.push({id:'act_'+Date.now()+Math.random().toString(36).slice(2,7),createdAt:new Date().toISOString(),...d});
+ pg.forEach(p=>{const x=P.find(y=>y.nama.toLowerCase()==p.nama.toLowerCase());if(x){if(p.wa)x.wa=p.wa}else P.push({nama:p.nama,wa:p.wa})});P.sort((a,b)=>a.nama.localeCompare(b.nama));
+ save();closeForm();render();toast('Kegiatan disimpan!')};
+function del(id){if(confirm('Hapus kegiatan ini?')){A=A.filter(a=>a.id!=id);save();render();toast('Kegiatan dihapus.')}}
+
+/* ---------- WHATSAPP ---------- */
+function wa(id){const a=A.find(x=>x.id==id);$('wl').innerHTML=a.petugas.length?a.petugas.map((p,i)=>`<div class="flex justify-between items-center p-3 bg-gray-50 rounded-xl border"><div><p class="font-semibold text-sm">${esc(p.nama)}</p><p class="text-xs text-gray-500">${esc(p.wa)||'No. WA belum diisi'}</p></div><button class="btn text-white bg-[#25D366]" onclick="sendWA('${id}',${i})">Kirim</button></div>`).join(''):'<p class="text-xs text-red-500">Belum ada petugas.</p>';
+ $('wm').classList.remove('hidden');if(!hasST(a))toast('Perhatian: kegiatan ini belum memiliki surat tugas.',1)}
+function sendWA(id,i){const a=A.find(x=>x.id==id),p=a.petugas[i];
+ const m=`Yth. ${p.nama}\n\nBerikut kami kirimkan surat tugas terkait:\n\nNama Kegiatan: ${a.nama}\nTanggal Kegiatan: ${new Date(a.tanggal+'T00:00').toLocaleDateString('id-ID',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}\nLokasi Kegiatan: ${a.tempat}\nLink Surat Tugas/Keterangan: ${a.suratTugas||'(menyusul)'}\n\nTerima kasih atas partisipasi Bapak/Ibu/Dokter sekalian\n\n*Instalasi Promosi Kesehatan*\n*RS Kemenkes Surabaya*`;
+ window.open(`https://wa.me/${(p.wa||'').replace(/\D/g,'')}?text=${encodeURIComponent(m)}`,'_blank');$('wm').classList.add('hidden')}
+
+/* ---------- EXPORT (per bulan sesuai filter) ---------- */
+const dl=(b,n)=>{const u=URL.createObjectURL(b),e=document.createElement('a');e.href=u;e.download=n;e.click();setTimeout(()=>URL.revokeObjectURL(u),1500)};
+const exp=()=>{const l=A.filter(a=>!M||mk(a.tanggal)==M).sort((a,b)=>a.tanggal.localeCompare(b.tanggal));if(!l.length)toast('Tidak ada kegiatan untuk diunduh',1);return l};
+async function xl(){const l=exp();if(!l.length)return;if(typeof ExcelJS=='undefined')return toast('Library Excel belum termuat (cek internet)',1);
+ const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Kegiatan');
+ ws.columns=[{header:'Date',width:14},{header:'Activity',width:40},{header:'Client Name',width:26},{header:'Actual',width:10},{header:'Cost',width:18},{header:'Photo',width:30}];
+ const h=ws.getRow(1);h.font={bold:true,color:{argb:'FFFFFFFF'}};h.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF00A89D'}};h.height=22;
+ l.forEach((a,i)=>{const r=ws.addRow([new Date(a.tanggal+'T00:00'),a.nama,a.klien||'',num(a.hadir),num(a.cost),'']);r.height=a.foto?105:24;r.alignment={vertical:'middle',wrapText:true};r.getCell(1).numFmt='dd/mm/yyyy';r.getCell(5).numFmt='"Rp"#,##0';
+  if(a.foto){const id=wb.addImage({base64:a.foto.split(',')[1],extension:'jpeg'});ws.addImage(id,{tl:{col:5.08,row:i+1.08},ext:{width:180,height:130}})}});
+ const t=ws.addRow(['TOTAL','','',sum(l,'hadir'),sum(l,'cost'),'']);t.font={bold:true};t.getCell(5).numFmt='"Rp"#,##0';
+ ws.eachRow(r=>r.eachCell(c=>c.border={top:{style:'thin'},bottom:{style:'thin'},left:{style:'thin'},right:{style:'thin'}}));
+ dl(new Blob([await wb.xlsx.writeBuffer()]),`Kegiatan_Promkes_${M||'semua'}.xlsx`);toast('Excel diunduh')}
+function wd(){const l=exp();if(!l.length)return;
+ const h=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>@page{size:29.7cm 21cm;mso-page-orientation:landscape}body{font-family:Calibri}table{border-collapse:collapse;width:100%}td,th{border:1px solid #444;padding:5px;font-size:10pt}th{background:#00A89D;color:#fff}</style></head><body><h3>Laporan Kegiatan Promosi Kesehatan${M?' - '+mname(M):''}</h3><p>Instalasi Promosi Kesehatan, RS Kemenkes Surabaya</p>
+ <table><tr><th>Date</th><th>Activity</th><th>Client Name</th><th>Actual</th><th>Cost</th><th>Photo</th></tr>${l.map(a=>`<tr><td>${fd(a.tanggal)}</td><td>${esc(a.nama)}</td><td>${esc(a.klien||'')}</td><td>${num(a.hadir)}</td><td>${rp(num(a.cost))}</td><td>${a.foto?`<img src="${a.foto}" width="170">`:''}</td></tr>`).join('')}
+ <tr><td colspan="3"><b>TOTAL</b></td><td><b>${sum(l,'hadir')}</b></td><td><b>${rp(sum(l,'cost'))}</b></td><td></td></tr></table></body></html>`;
+ dl(new Blob(['\ufeff',h],{type:'application/msword'}),`Kegiatan_Promkes_${M||'semua'}.doc`);toast('Word diunduh')}
+
+/* ---------- BACKUP & RESTORE ---------- */
+function backup(){dl(new Blob([JSON.stringify({app:'promkes',v:1,tgl:new Date().toISOString(),a:A,p:P})],{type:'application/json'}),`Backup_Promkes_${today}.json`);toast('Backup diunduh ('+A.length+' kegiatan)')}
+function restore(inp){const f=inp.files[0];inp.value='';if(!f)return;const r=new FileReader();r.onload=()=>{let d;try{d=JSON.parse(r.result)}catch(e){return toast('File bukan backup yang valid',1)}
+ if(d.app!=='promkes'||!Array.isArray(d.a)||!Array.isArray(d.p))return toast('File bukan backup Promkes',1);
+ if(!confirm(`Restore ${d.a.length} kegiatan dan ${d.p.length} petugas dari backup ${d.tgl?d.tgl.slice(0,10):''}?\n\nData saat ini (${A.length} kegiatan) akan DIGANTI.`))return;
+ A=d.a;P=d.p;A.forEach(a=>{a.petugas=a.petugas||[]});save();render();toast('Data berhasil direstore')};r.readAsText(f)}
+</script>
 </body>
 </html>
