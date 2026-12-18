@@ -76,7 +76,7 @@ body{font-family:Inter,'Segoe UI',sans-serif;background:#f8fafc;color:#1f2937}
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <select id="mSel" class="inp !w-auto" onchange="M=this.value;render()"></select>
-        <button class="btn b2" onclick="xl()" title="Unduh Excel (dengan foto)"><i class="fa-solid fa-file-excel text-green-600"></i> Excel</button>
+        <button class="btn b2" onclick="xl()" title="Laporan kegiatan bulanan: Date, Activity, Client Name, Actual, Cost, Photo"><i class="fa-solid fa-file-excel text-green-600"></i> Excel</button>
         <button class="btn b2" onclick="wd()" title="Unduh Word"><i class="fa-solid fa-file-word text-blue-600"></i> Word</button>
         <span class="text-xs text-gray-500 hidden md:inline"><i class="fa-solid fa-circle-user text-[#00A89D]"></i> <b id="un"></b></span><button class="btn b2" onclick="backup()" title="Backup data (unduh .json)"><i class="fa-solid fa-cloud-arrow-down text-[#00837B]"></i> Backup</button><button class="btn b2 adm" onclick="$('rf').click()" title="Restore dari file backup"><i class="fa-solid fa-cloud-arrow-up text-[#00837B]"></i> Restore</button><input type="file" id="rf" accept=".json,application/json" class="hidden" onchange="restore(this)"><button class="btn b1 adm" onclick="openForm()"><i class="fa-solid fa-plus"></i> Kegiatan</button><button class="btn b2 adm" onclick="sharePub()" title="Terbitkan dan salin link dashboard publik"><i class="fa-solid fa-globe text-[#00837B]"></i> Publik</button><button class="btn b2" onclick="logout()" title="Keluar"><i class="fa-solid fa-right-from-bracket"></i></button>
       </div>
@@ -173,12 +173,13 @@ const list=()=>A.filter(a=>(!M||mk(a.tanggal)==M)&&(!q||(a.nama+a.tempat+(a.klie
 function tot(l){const c=sum(l,'cost'),r=sum(l,'revenue'),h=sum(l,'hadir'),k=sum(l,'konversi'),re=sum(l,'reach'),me=sum(l,'media'),ko=sum(l,'konten'),vw=sum(l,'views'),bv=sum(l,'brandVal');return{re,me,ko,vw,bv,pb:r+bv-c,cpm:re?c/re*1000:0,c,r,h,k,p:r-c,roi:c?Math.round((r-c)/c*100):0,cr:pct(k,h),cpp:k?c/k:0,n:l.length,nst:l.filter(a=>!hasST(a)).length}}
 const kpi=(i,l,v,s='')=>`<div class="card p-4"><div class="text-xs text-gray-500"><i class="fa-solid ${i} text-[#00A89D] mr-1"></i>${l}</div><div class="text-xl font-bold mt-1">${v}</div><div class="text-[11px] text-gray-400 min-h-[1rem]">${s}</div></div>`;
 const empty=()=>`<div class="card p-12 text-center text-gray-400"><i class="fa-regular fa-folder-open text-3xl mb-2"></i><p>Belum ada kegiatan pada filter ini.</p><button class="btn b1 mt-3 adm" onclick="openForm()">Tambah Kegiatan</button></div>`;
-const search=()=>`<input class="inp md:w-72" placeholder="Cari kegiatan, klien, petugas..." value="${esc(q)}" oninput="q=this.value.toLowerCase();render(1)">`;
+const xbtn=()=>`<button class="btn b2 whitespace-nowrap" onclick="xlTab()" title="Unduh tab ini ke Excel"><i class="fa-solid fa-file-excel text-green-600"></i> Unduh Excel</button>`;
+const search=()=>`<div class="flex gap-2 items-center"><input class="inp md:w-72" placeholder="Cari kegiatan, klien, petugas..." value="${esc(q)}" oninput="q=this.value.toLowerCase();render(1)">${xbtn()}</div>`;
 
 /* ---------- LOGIN & NAV ---------- */
 /* ---------- FIREBASE ---------- */
 const FIREBASE_CONFIG={apiKey:"AIzaSyDdoYjxKOXqJ_7tp-DSPmvK_8IwoRZBWSc",authDomain:"kegiatan-promkes-rsups.firebaseapp.com",projectId:"kegiatan-promkes-rsups",storageBucket:"kegiatan-promkes-rsups.firebasestorage.app",messagingSenderId:"465828852817",appId:"1:465828852817:web:0bf7f81fb5f5e0c595b470"};
-const ADMIN_EMAIL='indrihamidah@gmail.com'; // email admin (harus sama dengan di Firestore Rules)
+const ADMIN_EMAIL='GANTI_DENGAN_EMAIL_ADMIN'; // email admin (harus sama dengan di Firestore Rules)
 const fb={};let ADM=false,ready=false,unsubs=[],last={k:{},p:{}};
 const rid=x=>x+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function sync(col,arr,lm,ops){const seen={};arr.forEach(o=>{seen[o.id]=1;const j=JSON.stringify(o);if(lm[o.id]!==j){lm[o.id]=j;const d=JSON.parse(j);delete d.id;ops.push(fb.setDoc(fb.doc(fb.db,col,o.id),d))}});
@@ -257,7 +258,7 @@ function dash(){const l=list(),t=tot(l);
 
  const topB=l.filter(a=>num(a.brandVal)||num(a.reach)).sort((a,b)=>num(b.brandVal)-num(a.brandVal)||num(b.reach)-num(a.reach)).slice(0,5);
  const top=l.filter(a=>num(a.cost)||num(a.revenue)).sort((a,b)=>(num(b.revenue)-num(b.cost))-(num(a.revenue)-num(a.cost))).slice(0,5);
- return `${mig()}<div class="mb-4"><h2 class="text-xl font-bold">Dashboard Perkembangan Marketing</h2><p class="text-sm text-gray-500">${M?mname(M):'Seluruh periode'}: angka ringkasan mengikuti filter bulan; grafik tren menampilkan semua bulan.</p></div>
+ return `${mig()}<div class="mb-4 flex flex-wrap items-end justify-between gap-3"><div><h2 class="text-xl font-bold">Dashboard Perkembangan Marketing</h2><p class="text-sm text-gray-500">${M?mname(M):'Seluruh periode'}: angka ringkasan mengikuti filter bulan; grafik tren menampilkan semua bulan.</p></div>${xbtn()}</div>
  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
  ${kpi('fa-calendar-check','Total Kegiatan',t.n,`${t.n-t.nst} sudah / ${t.nst} belum surat tugas`)}
  ${kpi('fa-coins','Total Cost',rp(t.c))}
@@ -329,7 +330,7 @@ function monit(){const l=list();
 
 /* ---------- PETUGAS ---------- */
 let pe=-1;
-function ptg(){return `<h2 class="text-xl font-bold mb-1">Database Petugas</h2><p class="text-sm text-gray-500 mb-4">Tambah, ubah, atau hapus petugas. Perubahan nama/nomor WA ikut diperbarui di semua kegiatan.</p>
+function ptg(){return `<div class="flex flex-wrap items-end justify-between gap-3 mb-4"><div><h2 class="text-xl font-bold mb-1">Database Petugas</h2><p class="text-sm text-gray-500">Tambah, ubah, atau hapus petugas. Perubahan nama/nomor WA ikut diperbarui di semua kegiatan.</p></div>${xbtn()}</div>
  <div class="adm card p-3 mb-3 flex flex-wrap gap-2"><input id="pn_n" class="inp md:!w-64" placeholder="Nama petugas baru"><input id="pn_w" class="inp md:!w-56" placeholder="No WA (628...)"><button class="btn b1" onclick="pAdd()"><i class="fa-solid fa-plus"></i> Tambah</button></div>
  <div class="card tw"><table class="tb w-full"><tr><th>No</th><th>Nama</th><th>WhatsApp</th><th>Penugasan</th><th class="text-center">Aksi</th></tr>
  ${P.length?P.map((p,i)=>pe==i?`<tr class="bg-teal-50"><td>${i+1}</td><td><input id="pe_n" class="inp" value="${esc(p.nama)}"></td><td><input id="pe_w" class="inp" value="${esc(p.wa)}"></td><td></td><td class="text-center whitespace-nowrap"><button class="btn b1" onclick="pSave(${i})">Simpan</button> <button class="btn b2" onclick="pe=-1;render()">Batal</button></td></tr>`
@@ -378,7 +379,7 @@ async function xl(){const l=exp();if(!l.length)return;if(typeof ExcelJS=='undefi
  const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Kegiatan');
  ws.columns=[{header:'Date',width:14},{header:'Activity',width:40},{header:'Client Name',width:26},{header:'Actual',width:55},{header:'Cost',width:18},{header:'Photo',width:30}];
  const h=ws.getRow(1);h.font={bold:true,color:{argb:'FFFFFFFF'}};h.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF00A89D'}};h.height=22;
- l.forEach((a,i)=>{const r=ws.addRow([new Date(a.tanggal+'T00:00'),a.nama,a.klien||'',a.deskripsi||'',num(a.cost),'']);r.height=Math.max(a.foto?105:24,Math.ceil((a.deskripsi||'').length/58)*15+8);r.alignment={vertical:'middle',wrapText:true};r.getCell(1).numFmt='dd/mm/yyyy';r.getCell(5).numFmt='"Rp"#,##0';
+ l.forEach((a,i)=>{const r=ws.addRow([new Date(a.tanggal+'T00:00:00Z'),a.nama,a.klien||'',a.deskripsi||'',num(a.cost),'']);r.height=Math.max(a.foto?105:24,Math.ceil((a.deskripsi||'').length/58)*15+8);r.alignment={vertical:'middle',wrapText:true};r.getCell(1).numFmt='dd/mm/yyyy';r.getCell(5).numFmt='"Rp"#,##0';
   if(a.foto){const id=wb.addImage({base64:a.foto.split(',')[1],extension:'jpeg'});ws.addImage(id,{tl:{col:5.08,row:i+1.08},ext:{width:180,height:130}})}else if(url(a.fotoLink))r.getCell(6).value={text:'Lihat foto',hyperlink:a.fotoLink}});
  const t=ws.addRow(['TOTAL','','','',sum(l,'cost'),'']);t.font={bold:true};t.getCell(5).numFmt='"Rp"#,##0';
  ws.eachRow(r=>r.eachCell(c=>c.border={top:{style:'thin'},bottom:{style:'thin'},left:{style:'thin'},right:{style:'thin'}}));
@@ -388,6 +389,43 @@ function wd(){const l=exp();if(!l.length)return;
  <table><tr><th>Date</th><th>Activity</th><th>Client Name</th><th>Actual</th><th>Cost</th><th>Photo</th></tr>${l.map(a=>`<tr><td>${fd(a.tanggal)}</td><td>${esc(a.nama)}</td><td>${esc(a.klien||'')}</td><td>${esc(a.deskripsi||'').replace(/\n/g,'<br>')}</td><td>${rp(num(a.cost))}</td><td>${a.foto?`<img src="${a.foto}" width="170">`:url(a.fotoLink)?`<a href="${url(a.fotoLink)}">Lihat foto</a>`:''}</td></tr>`).join('')}
  <tr><td colspan="4"><b>TOTAL</b></td><td><b>${rp(sum(l,'cost'))}</b></td><td></td></tr></table></body></html>`;
  dl(new Blob(['\ufeff',h],{type:'application/msword'}),`Kegiatan_Promkes_${M||'semua'}.doc`);toast('Word diunduh')}
+
+
+/* ---------- UNDUH EXCEL PER TAB ---------- */
+const XD=t=>t?new Date(t+'T00:00:00Z'):'',XL=u=>/^https?:\/\//i.test(u||'')?{text:'Buka',hyperlink:u}:'';
+const RPF='"Rp"#,##0',PCF='0.0%',DTF='dd/mm/yyyy',frac=(a,b)=>b?a/b:'';
+function xlSheets(){const l=list(),t=tot(l),ok=v=>v?'Ya':'Belum';
+ if(tab=='st'){let r=l;if(stf=='belum')r=l.filter(a=>!hasST(a));if(stf=='sudah')r=l.filter(hasST);
+  return {name:'Surat Tugas',sheets:[{name:'Surat Tugas',cols:[{h:'Tanggal',w:13,f:DTF},{h:'Kegiatan',w:40},{h:'Tempat',w:26},{h:'Klien / Mitra',w:24},{h:'Status Surat Tugas',w:18},{h:'Link Surat Tugas',w:16},{h:'Petugas',w:34},{h:'Link Permohonan',w:16},{h:'Link Laporan',w:14},{h:'Link Dokumentasi',w:16}],
+   rows:r.slice().sort((x,y)=>x.tanggal.localeCompare(y.tanggal)).map(a=>[XD(a.tanggal),a.nama,a.tempat,a.klien||'',hasST(a)?'Sudah ada':'Belum ada',XL(a.suratTugas),a.petugas.map(p=>p.nama).join(', '),XL(a.suratMasuk),XL(a.laporan),XL(a.dokumentasi)])}]}}
+ if(tab=='mkt'){const rows=l.slice().sort((x,y)=>x.tanggal.localeCompare(y.tanggal)).map(a=>{const c=num(a.cost),r=num(a.revenue),bv=num(a.brandVal);return [XD(a.tanggal),a.nama,a.kategori||'',a.klien||'',num(a.target),num(a.hadir),num(a.konversi),frac(num(a.konversi),num(a.hadir)),c,r,r-c,c?(r-c)/c:'',num(a.reach),num(a.media),num(a.konten),num(a.views),bv,r+bv-c]});
+  return {name:'Marketing',sheets:[{name:'Marketing',cols:[{h:'Tanggal',w:13,f:DTF},{h:'Kegiatan',w:40},{h:'Jenis',w:18},{h:'Klien / Mitra',w:24},{h:'Target Peserta',w:12},{h:'Peserta Hadir',w:12},{h:'Pasien Terkonversi',w:14},{h:'Konversi %',w:11,f:PCF},{h:'Cost',w:16,f:RPF},{h:'Revenue',w:16,f:RPF},{h:'Profit',w:16,f:RPF},{h:'ROI %',w:10,f:PCF},{h:'Jangkauan',w:12},{h:'Publikasi Media',w:12},{h:'Konten',w:10},{h:'Views / Engagement',w:14},{h:'Nilai Branding',w:16,f:RPF},{h:'Profit + Branding',w:16,f:RPF}],rows,
+   total:['TOTAL','','','',sum(l,'target'),t.h,t.k,frac(t.k,t.h),t.c,t.r,t.p,t.c?t.p/t.c:'',t.re,t.me,t.ko,t.vw,t.bv,t.pb]}]}}
+ if(tab=='mon'){return {name:'Monitoring',sheets:[{name:'Monitoring',cols:[{h:'Tanggal',w:13,f:DTF},{h:'Kegiatan',w:40},{h:'Status',w:12},{h:'Surat Tugas',w:12},{h:'Permohonan',w:12},{h:'Laporan',w:10},{h:'Dokumentasi',w:13},{h:'Foto',w:8},{h:'Data Hasil',w:11},{h:'Kelengkapan',w:12,f:'0%'}],
+   rows:l.slice().sort((x,y)=>x.tanggal.localeCompare(y.tanggal)).map(a=>{const it=[hasST(a),!!a.suratMasuk,!!a.laporan,!!a.dokumentasi,!!(a.foto||a.fotoLink),(num(a.hadir)>0||num(a.reach)>0||num(a.media)>0)&&(num(a.cost)>0||num(a.revenue)>0||num(a.brandVal)>0)];return [XD(a.tanggal),a.nama,a.tanggal>today?'Akan datang':'Selesai',...it.map(ok),it.filter(Boolean).length/6]})}]}}
+ if(tab=='ptg'){return {name:'Petugas',sheets:[{name:'Petugas',cols:[{h:'No',w:6},{h:'Nama',w:32},{h:'WhatsApp',w:20},{h:'Jumlah Penugasan',w:16}],rows:P.map((p,i)=>[i+1,p.nama,p.wa||'',A.filter(a=>a.petugas.some(x=>x.nama==p.nama)).length])}]}}
+ // dashboard
+ const g={};A.forEach(a=>{if(a.tanggal)(g[mk(a.tanggal)]=g[mk(a.tanggal)]||[]).push(a)});
+ const bulan=Object.keys(g).sort().map(k=>{const z=tot(g[k]);return [mname(k),z.n,z.h,z.k,frac(z.k,z.h),z.c,z.r,z.p,z.re,z.me,z.ko,z.vw,z.bv,z.pb]});
+ const jk={};l.forEach(a=>{const k=a.kategori||'Lainnya';(jk[k]=jk[k]||[]).push(a)});
+ const jenis=Object.keys(jk).map(k=>{const z=tot(jk[k]);return [k,z.n,z.h,z.k,z.c,z.r,z.p,z.re,z.bv]});
+ return {name:'Dashboard',sheets:[
+  {name:'Ringkasan',cols:[{h:'Indikator',w:34},{h:'Nilai',w:20}],rows:[['Periode',M?mname(M):'Seluruh periode'],['Total kegiatan',t.n],['Kegiatan sudah ada surat tugas',t.n-t.nst],['Kegiatan belum ada surat tugas',t.nst],['Total cost (Rp)',t.c],['Total revenue (Rp)',t.r],['Profit (Rp)',t.p],['ROI (%)',t.c?t.p/t.c:''],['Peserta hadir',t.h],['Pasien terkonversi',t.k],['Konversi (%)',frac(t.k,t.h)],['Biaya per pasien baru (Rp)',t.k?t.cpp:''],['Jangkauan',t.re],['Publikasi media',t.me],['Jumlah konten',t.ko],['Views / engagement',t.vw],['Nilai branding (Rp)',t.bv],['Profit + branding (Rp)',t.pb]],
+   fmts:{'Total cost (Rp)':RPF,'Total revenue (Rp)':RPF,'Profit (Rp)':RPF,'ROI (%)':PCF,'Konversi (%)':PCF,'Biaya per pasien baru (Rp)':RPF,'Nilai branding (Rp)':RPF,'Profit + branding (Rp)':RPF}},
+  {name:'Per Bulan',cols:[{h:'Bulan',w:18},{h:'Kegiatan',w:10},{h:'Peserta Hadir',w:13},{h:'Terkonversi',w:12},{h:'Konversi %',w:11,f:PCF},{h:'Cost',w:16,f:RPF},{h:'Revenue',w:16,f:RPF},{h:'Profit',w:16,f:RPF},{h:'Jangkauan',w:12},{h:'Media',w:9},{h:'Konten',w:9},{h:'Views',w:11},{h:'Nilai Branding',w:16,f:RPF},{h:'Profit + Branding',w:16,f:RPF}],rows:bulan},
+  {name:'Per Jenis',cols:[{h:'Jenis Kegiatan',w:26},{h:'Kegiatan',w:10},{h:'Peserta Hadir',w:13},{h:'Terkonversi',w:12},{h:'Cost',w:16,f:RPF},{h:'Revenue',w:16,f:RPF},{h:'Profit',w:16,f:RPF},{h:'Jangkauan',w:12},{h:'Nilai Branding',w:16,f:RPF}],rows:jenis}]}}
+async function xlTab(){if(typeof ExcelJS=='undefined')return toast('Library Excel belum termuat (cek internet)',1);
+ const X=xlSheets(),empty=X.sheets.every(z=>!z.rows.length);if(empty)return toast('Tidak ada data untuk diunduh',1);
+ const wb=new ExcelJS.Workbook(),bd={top:{style:'thin'},bottom:{style:'thin'},left:{style:'thin'},right:{style:'thin'}};
+ X.sheets.forEach(sh=>{const ws=wb.addWorksheet(sh.name);ws.columns=sh.cols.map(c=>({header:c.h,width:c.w||14}));
+  const h=ws.getRow(1);h.font={bold:true,color:{argb:'FFFFFFFF'}};h.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF00A89D'}};h.height=22;h.alignment={vertical:'middle',wrapText:true};
+  const put=(r,row,isTot)=>{const x=ws.addRow(r);x.alignment={vertical:'top',wrapText:true};sh.cols.forEach((c,i)=>{if(c.f)x.getCell(i+1).numFmt=c.f});
+   if(sh.fmts&&sh.fmts[r[0]])x.getCell(2).numFmt=sh.fmts[r[0]];if(isTot){x.font={bold:true};x.eachCell(c=>c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF3F4F6'}})}};
+  sh.rows.forEach(r=>put(r));if(sh.total)put(sh.total,0,1);
+  ws.eachRow(r=>r.eachCell(c=>c.border=bd));
+  ws.views=[{state:'frozen',ySplit:1}];
+  if(sh.rows.length>1)ws.autoFilter={from:{row:1,column:1},to:{row:1+sh.rows.length,column:sh.cols.length}}});
+ dl(new Blob([await wb.xlsx.writeBuffer()]),`Promkes_${X.name.replace(/\s/g,'_')}_${M||'semua'}.xlsx`);toast('Excel '+X.name+' diunduh')}
 
 /* ---------- BACKUP & RESTORE ---------- */
 function backup(){dl(new Blob([JSON.stringify({app:'promkes',v:1,tgl:new Date().toISOString(),a:A,p:P})],{type:'application/json'}),`Backup_Promkes_${today}.json`);toast('Backup diunduh ('+A.length+' kegiatan)')}
