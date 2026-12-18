@@ -75,7 +75,7 @@ body{font-family:Inter,'Segoe UI',sans-serif;background:#f8fafc;color:#1f2937}
     <nav class="max-w-7xl mx-auto px-4 mt-2 flex overflow-x-auto">
       <button class="tab" data-t="dash" onclick="go('dash')"><i class="fa-solid fa-chart-line mr-1"></i>Dashboard</button>
       <button class="tab" data-t="st" onclick="go('st')"><i class="fa-solid fa-file-signature mr-1"></i>Surat Tugas</button>
-      <button class="tab" data-t="mkt" onclick="go('mkt')"><i class="fa-solid fa-sack-dollar mr-1"></i>Marketing: Cost &amp; Revenue</button>
+      <button class="tab" data-t="mkt" onclick="go('mkt')"><i class="fa-solid fa-sack-dollar mr-1"></i>Marketing: Cost, Revenue &amp; Branding</button>
       <button class="tab" data-t="mon" onclick="go('mon')"><i class="fa-solid fa-list-check mr-1"></i>Monitoring</button>
       <button class="tab" data-t="ptg" onclick="go('ptg')"><i class="fa-solid fa-users mr-1"></i>Petugas</button>
     </nav>
@@ -115,6 +115,17 @@ body{font-family:Inter,'Segoe UI',sans-serif;background:#f8fafc;color:#1f2937}
         <label>Pasien Terkonversi<input id="f_konv" type="number" min="0" class="inp mt-1"></label>
       </div>
     </div>
+    <div class="bg-violet-50 border border-violet-100 rounded-xl p-4 space-y-3 text-sm">
+      <p class="font-semibold"><i class="fa-solid fa-bullhorn text-violet-500"></i> Branding &amp; Eksposur <span class="font-normal text-xs text-gray-500">(dicatat terpisah dari Revenue)</span></p>
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+        <label>Jangkauan (orang)<input id="f_reach" type="number" min="0" class="inp mt-1" placeholder="perkiraan"></label>
+        <label>Publikasi Media<input id="f_media" type="number" min="0" class="inp mt-1" placeholder="jml liputan"></label>
+        <label>Jumlah Konten<input id="f_konten" type="number" min="0" class="inp mt-1" placeholder="post/reels"></label>
+        <label>Views / Engagement<input id="f_views" type="number" min="0" class="inp mt-1"></label>
+        <label>Nilai Branding (Rp)<input id="f_bv" type="number" min="0" class="inp mt-1" placeholder="perkiraan"></label>
+      </div>
+      <p class="text-[11px] text-gray-500">Nilai Branding adalah perkiraan setara rupiah, misalnya nilai iklan yang setara dengan liputan. Tidak ikut dihitung dalam Revenue dan Profit.</p>
+    </div>
     <div class="text-sm">
       <p class="font-medium mb-1">Foto Kegiatan (satu foto: unggah, atau tempel link G-Drive)</p>
       <div class="flex items-center gap-3"><input type="file" id="f_foto" accept="image/*" class="text-xs"><img id="f_prev" class="h-16 rounded hidden"><button type="button" id="f_del" class="text-xs text-red-500 hidden" onclick="foto='';prev()">Hapus foto</button></div><input id="f_fl" type="url" class="inp mt-2" placeholder="Atau link foto G-Drive (akses: siapa saja yang memiliki link)">
@@ -150,7 +161,7 @@ let A=[],P=[],tab='dash',M='',stf='all',q='',pg=[],editId=null,foto='',charts={}
 A.forEach(a=>{a.petugas=a.petugas||[]});
 function toast(m,err){const t=$('toast');t.textContent=m;t.style.background=err?'#EF4444':'#00A89D';t.className='show';setTimeout(()=>t.className='',2800)}
 const list=()=>A.filter(a=>(!M||mk(a.tanggal)==M)&&(!q||(a.nama+a.tempat+(a.klien||'')+a.petugas.map(p=>p.nama).join(' ')).toLowerCase().includes(q))).sort((x,y)=>y.tanggal.localeCompare(x.tanggal));
-function tot(l){const c=sum(l,'cost'),r=sum(l,'revenue'),h=sum(l,'hadir'),k=sum(l,'konversi');return{c,r,h,k,p:r-c,roi:c?Math.round((r-c)/c*100):0,cr:pct(k,h),cpp:k?c/k:0,n:l.length,nst:l.filter(a=>!hasST(a)).length}}
+function tot(l){const c=sum(l,'cost'),r=sum(l,'revenue'),h=sum(l,'hadir'),k=sum(l,'konversi'),re=sum(l,'reach'),me=sum(l,'media'),ko=sum(l,'konten'),vw=sum(l,'views'),bv=sum(l,'brandVal');return{re,me,ko,vw,bv,pb:r+bv-c,cpm:re?c/re*1000:0,c,r,h,k,p:r-c,roi:c?Math.round((r-c)/c*100):0,cr:pct(k,h),cpp:k?c/k:0,n:l.length,nst:l.filter(a=>!hasST(a)).length}}
 const kpi=(i,l,v,s='')=>`<div class="card p-4"><div class="text-xs text-gray-500"><i class="fa-solid ${i} text-[#00A89D] mr-1"></i>${l}</div><div class="text-xl font-bold mt-1">${v}</div><div class="text-[11px] text-gray-400 min-h-[1rem]">${s}</div></div>`;
 const empty=()=>`<div class="card p-12 text-center text-gray-400"><i class="fa-regular fa-folder-open text-3xl mb-2"></i><p>Belum ada kegiatan pada filter ini.</p><button class="btn b1 mt-3 adm" onclick="openForm()">Tambah Kegiatan</button></div>`;
 const search=()=>`<input class="inp md:w-72" placeholder="Cari kegiatan, klien, petugas..." value="${esc(q)}" oninput="q=this.value.toLowerCase();render(1)">`;
@@ -200,6 +211,8 @@ function render(keepFocus){if(!ready){$('main').innerHTML='<p class="text-center
 /* ---------- DASHBOARD ---------- */
 function dash(){const l=list(),t=tot(l);
  const need=l.filter(a=>!hasST(a)).sort((a,b)=>a.tanggal.localeCompare(b.tanggal)).slice(0,6);
+
+ const topB=l.filter(a=>num(a.brandVal)||num(a.reach)).sort((a,b)=>num(b.brandVal)-num(a.brandVal)||num(b.reach)-num(a.reach)).slice(0,5);
  const top=l.filter(a=>num(a.cost)||num(a.revenue)).sort((a,b)=>(num(b.revenue)-num(b.cost))-(num(a.revenue)-num(a.cost))).slice(0,5);
  return `${mig()}<div class="mb-4"><h2 class="text-xl font-bold">Dashboard Perkembangan Marketing</h2><p class="text-sm text-gray-500">${M?mname(M):'Seluruh periode'}: angka ringkasan mengikuti filter bulan; grafik tren menampilkan semua bulan.</p></div>
  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
@@ -212,12 +225,21 @@ function dash(){const l=list(),t=tot(l);
  ${kpi('fa-hand-holding-dollar','Biaya / Pasien Baru',t.k?rp(t.cpp):'-','cost &divide; konversi')}
  ${kpi('fa-scale-balanced','Revenue / Rp1 Cost',t.c?(t.r/t.c).toFixed(2):'-')}
  </div>
+ <p class="text-xs font-semibold text-violet-600 mb-2 mt-4"><i class="fa-solid fa-bullhorn"></i> BRANDING &amp; EKSPOSUR</p>
+ <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
+ ${kpi('fa-gem','Nilai Branding',rp(t.bv),'perkiraan, terpisah dari revenue')}
+ ${kpi('fa-eye','Jangkauan',t.re.toLocaleString('id-ID'),'orang terpapar')}
+ ${kpi('fa-newspaper','Publikasi Media',t.me.toLocaleString('id-ID'),t.ko.toLocaleString('id-ID')+' konten &middot; '+t.vw.toLocaleString('id-ID')+' views')}
+ ${kpi('fa-scale-unbalanced-flip','Profit + Branding',`<span class="${t.pb<0?'text-red-600':'text-green-600'}">${rp(t.pb)}</span>`,t.re?'cost per 1.000 jangkauan '+rp(t.cpm):'revenue + nilai branding &minus; cost')}
+ </div>
  ${need.length?`<div class="card p-4 mb-3 border-amber-200 bg-amber-50"><p class="font-semibold text-sm text-amber-800 mb-2"><i class="fa-solid fa-triangle-exclamation"></i> Belum ada surat tugas (${t.nst})</p>${need.map(a=>`<p class="text-xs text-amber-900">${fd(a.tanggal)} · ${esc(a.nama)}</p>`).join('')}<button class="text-xs text-amber-700 underline mt-1" onclick="stf='belum';go('st')">Lihat semua</button></div>`:''}
  ${A.length?`<div class="grid lg:grid-cols-2 gap-3 mb-3">
  <div class="card p-4"><p class="font-semibold text-sm mb-2">Cost vs Revenue per Bulan</p><div class="h-64"><canvas id="c1"></canvas></div></div>
  <div class="card p-4"><p class="font-semibold text-sm mb-2">Peserta Hadir vs Pasien Terkonversi</p><div class="h-64"><canvas id="c2"></canvas></div></div>
  <div class="card p-4"><p class="font-semibold text-sm mb-2">Revenue per Kategori</p><div class="h-64"><canvas id="c3"></canvas></div></div>
  <div class="card p-4"><p class="font-semibold text-sm mb-2">5 Kegiatan Profit Tertinggi</p>${top.length?`<table class="tb w-full"><tr><th>Kegiatan</th><th>Profit</th><th>ROI</th></tr>${top.map(a=>{const p=num(a.revenue)-num(a.cost);return `<tr><td>${esc(a.nama)}<div class="text-[11px] text-gray-400">${fd(a.tanggal)}</div></td><td class="${p<0?'text-red-600':'text-green-600'} font-semibold">${rp(p)}</td><td>${num(a.cost)?Math.round(p/num(a.cost)*100)+'%':'-'}</td></tr>`}).join('')}</table>`:'<p class="text-xs text-gray-400">Isi cost &amp; revenue pada kegiatan.</p>'}</div>
+ <div class="card p-4"><p class="font-semibold text-sm mb-2">Branding per Bulan: Jangkauan &amp; Nilai</p><div class="h-64"><canvas id="c4"></canvas></div></div>
+ <div class="card p-4"><p class="font-semibold text-sm mb-2">5 Kegiatan Branding Tertinggi</p>${topB.length?`<table class="tb w-full"><tr><th>Kegiatan</th><th>Jangkauan</th><th>Media</th><th>Nilai</th></tr>${topB.map(a=>`<tr><td>${esc(a.nama)}<div class="text-[11px] text-gray-400">${fd(a.tanggal)}</div></td><td>${num(a.reach).toLocaleString('id-ID')}</td><td>${num(a.media)}</td><td class="whitespace-nowrap font-semibold text-violet-600">${rp(num(a.brandVal))}</td></tr>`).join('')}</table>`:'<p class="text-xs text-gray-400">Isi data branding pada kegiatan.</p>'}</div>
  </div>`:empty()}`}
 function draw(){const g={};A.forEach(a=>{if(a.tanggal)(g[mk(a.tanggal)]=g[mk(a.tanggal)]||[]).push(a)});
  const ks=Object.keys(g).sort(),lb=ks.map(mname),by=k=>ks.map(x=>sum(g[x],k));
@@ -226,6 +248,7 @@ function draw(){const g={};A.forEach(a=>{if(a.tanggal)(g[mk(a.tanggal)]=g[mk(a.t
  ch('c1',{data:{labels:lb,datasets:[{type:'bar',label:'Cost',data:cost,backgroundColor:'#f59e0b'},{type:'bar',label:'Revenue',data:rev,backgroundColor:'#00A89D'},{type:'line',label:'Profit',data:rev.map((r,i)=>r-cost[i]),borderColor:'#1f2937',tension:.3}]}});
  ch('c2',{data:{labels:lb,datasets:[{type:'bar',label:'Hadir',data:had,backgroundColor:'#93c5fd'},{type:'bar',label:'Terkonversi',data:kon,backgroundColor:'#00837B'},{type:'line',label:'Konversi %',data:had.map((h,i)=>pct(kon[i],h)),borderColor:'#C2D500',yAxisID:'y1',tension:.3}]},options:{scales:{y1:{position:'right',grid:{drawOnChartArea:false},ticks:{callback:v=>v+'%'}}}}});
  const kt={};A.forEach(a=>{const k=a.kategori||'Lainnya';kt[k]=(kt[k]||0)+num(a.revenue)});
+ ch('c4',{data:{labels:lb,datasets:[{type:'bar',label:'Jangkauan',data:by('reach'),backgroundColor:'#c4b5fd'},{type:'line',label:'Nilai Branding (Rp)',data:by('brandVal'),borderColor:'#7c3aed',yAxisID:'y1',tension:.3}]},options:{scales:{y1:{position:'right',grid:{drawOnChartArea:false},ticks:{callback:v=>v>=1e6?(v/1e6)+' jt':v}}}}});
  ch('c3',{type:'doughnut',data:{labels:Object.keys(kt),datasets:[{data:Object.values(kt),backgroundColor:['#00A89D','#00837B','#C2D500','#f59e0b','#60a5fa','#a78bfa']}]},options:{plugins:{legend:{position:'right'}}}})}
 
 /* ---------- SURAT TUGAS ---------- */
@@ -245,15 +268,15 @@ function st(){const all=list(),b=all.filter(a=>!hasST(a)).length;let l=all;
 
 /* ---------- MARKETING ---------- */
 function mkt(){const l=list(),t=tot(l);
- return `<div class="flex flex-wrap items-end justify-between gap-3 mb-4"><div><h2 class="text-xl font-bold">Marketing: Cost &amp; Revenue</h2><p class="text-sm text-gray-500">Biaya, pendapatan, peserta hadir, dan pasien terkonversi per kegiatan.</p></div>${search()}</div>
- <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">${kpi('fa-coins','Cost',rp(t.c))}${kpi('fa-sack-dollar','Revenue',rp(t.r))}${kpi('fa-chart-line','Profit',`<span class="${t.p<0?'text-red-600':'text-green-600'}">${rp(t.p)}</span>`,'ROI '+t.roi+'%')}${kpi('fa-user-check','Konversi',t.cr+'%',t.k+' dari '+t.h+' hadir')}</div>
- ${l.length?`<div class="card tw"><table class="tb w-full"><tr><th>Tanggal</th><th>Kegiatan</th><th>Klien</th><th>Hadir</th><th>Konversi</th><th>Conv %</th><th>Cost</th><th>Revenue</th><th>Profit</th><th>ROI</th><th></th></tr>
- ${l.map(a=>{const c=num(a.cost),r=num(a.revenue),p=r-c;return `<tr><td class="whitespace-nowrap">${fd(a.tanggal)}</td><td class="font-medium min-w-[180px]">${esc(a.nama)}<div class="text-[11px] text-gray-400">${esc(a.kategori||'')}</div></td><td>${esc(a.klien||'-')}</td><td>${num(a.hadir)}${num(a.target)?`<span class="text-gray-400">/${num(a.target)}</span>`:''}</td><td>${num(a.konversi)}</td><td>${pct(num(a.konversi),num(a.hadir))}%</td><td class="whitespace-nowrap">${rp(c)}</td><td class="whitespace-nowrap">${rp(r)}</td><td class="whitespace-nowrap font-semibold ${p<0?'text-red-600':'text-green-600'}">${rp(p)}</td><td>${c?Math.round(p/c*100)+'%':'-'}</td><td><button class="adm text-gray-500 hover:text-[#00A89D]" onclick="openForm('${a.id}')"><i class="fa-solid fa-pencil"></i></button></td></tr>`}).join('')}
- <tr class="tot font-bold bg-gray-50"><td colspan="3">TOTAL</td><td>${t.h}</td><td>${t.k}</td><td>${t.cr}%</td><td>${rp(t.c)}</td><td>${rp(t.r)}</td><td class="${t.p<0?'text-red-600':'text-green-600'}">${rp(t.p)}</td><td>${t.roi}%</td><td></td></tr></table></div>`:empty()}`}
+ return `<div class="flex flex-wrap items-end justify-between gap-3 mb-4"><div><h2 class="text-xl font-bold">Marketing: Cost, Revenue &amp; Branding</h2><p class="text-sm text-gray-500">Biaya, pendapatan, konversi pasien, dan nilai branding per kegiatan.</p></div>${search()}</div>
+ <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">${kpi('fa-coins','Cost',rp(t.c))}${kpi('fa-sack-dollar','Revenue',rp(t.r))}${kpi('fa-chart-line','Profit',`<span class="${t.p<0?'text-red-600':'text-green-600'}">${rp(t.p)}</span>`,'ROI '+t.roi+'%')}${kpi('fa-user-check','Konversi',t.cr+'%',t.k+' dari '+t.h+' hadir')}${kpi('fa-gem','Nilai Branding',rp(t.bv),t.re.toLocaleString('id-ID')+' jangkauan')}${kpi('fa-newspaper','Publikasi Media',t.me,t.ko+' konten')}${kpi('fa-scale-unbalanced-flip','Profit + Branding',`<span class="${t.pb<0?'text-red-600':'text-green-600'}">${rp(t.pb)}</span>`)}</div>
+ ${l.length?`<div class="card tw"><table class="tb w-full"><tr><th>Tanggal</th><th>Kegiatan</th><th>Klien</th><th>Hadir</th><th>Konversi</th><th>Conv %</th><th>Cost</th><th>Revenue</th><th>Profit</th><th>ROI</th><th>Jangkauan</th><th>Media</th><th>Nilai Branding</th><th></th></tr>
+ ${l.map(a=>{const c=num(a.cost),r=num(a.revenue),p=r-c;return `<tr><td class="whitespace-nowrap">${fd(a.tanggal)}</td><td class="font-medium min-w-[180px]">${esc(a.nama)}<div class="text-[11px] text-gray-400">${esc(a.kategori||'')}</div></td><td>${esc(a.klien||'-')}</td><td>${num(a.hadir)}${num(a.target)?`<span class="text-gray-400">/${num(a.target)}</span>`:''}</td><td>${num(a.konversi)}</td><td>${pct(num(a.konversi),num(a.hadir))}%</td><td class="whitespace-nowrap">${rp(c)}</td><td class="whitespace-nowrap">${rp(r)}</td><td class="whitespace-nowrap font-semibold ${p<0?'text-red-600':'text-green-600'}">${rp(p)}</td><td>${c?Math.round(p/c*100)+'%':'-'}</td><td>${num(a.reach).toLocaleString('id-ID')}</td><td>${num(a.media)}</td><td class="whitespace-nowrap text-violet-600">${rp(num(a.brandVal))}</td><td><button class="adm text-gray-500 hover:text-[#00A89D]" onclick="openForm('${a.id}')"><i class="fa-solid fa-pencil"></i></button></td></tr>`}).join('')}
+ <tr class="tot font-bold bg-gray-50"><td colspan="3">TOTAL</td><td>${t.h}</td><td>${t.k}</td><td>${t.cr}%</td><td>${rp(t.c)}</td><td>${rp(t.r)}</td><td class="${t.p<0?'text-red-600':'text-green-600'}">${rp(t.p)}</td><td>${t.roi}%</td><td>${t.re.toLocaleString('id-ID')}</td><td>${t.me}</td><td class="text-violet-600">${rp(t.bv)}</td><td></td></tr></table></div>`:empty()}`}
 
 /* ---------- MONITORING ---------- */
 function monit(){const l=list();
- const items=a=>[hasST(a),!!a.suratMasuk,!!a.laporan,!!a.dokumentasi,!!(a.foto||a.fotoLink),num(a.hadir)>0&&(num(a.cost)>0||num(a.revenue)>0)];
+ const items=a=>[hasST(a),!!a.suratMasuk,!!a.laporan,!!a.dokumentasi,!!(a.foto||a.fotoLink),(num(a.hadir)>0||num(a.reach)>0||num(a.media)>0)&&(num(a.cost)>0||num(a.revenue)>0||num(a.brandVal)>0)];
  const ic=v=>v?'<i class="fa-solid fa-circle-check text-green-500"></i>':'<i class="fa-regular fa-circle text-gray-300"></i>';
  return `<div class="flex flex-wrap items-end justify-between gap-3 mb-4"><div><h2 class="text-xl font-bold">Monitoring Kelengkapan</h2><p class="text-sm text-gray-500">Pantau dokumen dan data setiap kegiatan agar tidak ada yang terlewat.</p></div>${search()}</div>
  ${l.length?`<div class="card tw"><table class="tb w-full"><tr><th>Tanggal</th><th>Kegiatan</th><th class="text-center">Surat Tugas</th><th class="text-center">Permohonan</th><th class="text-center">Laporan</th><th class="text-center">Dokumentasi</th><th class="text-center">Foto</th><th class="text-center">Data Hasil</th><th>Kelengkapan</th></tr>
@@ -278,7 +301,7 @@ function pDel(i){if(confirm('Hapus '+P[i].nama+' dari database? (Riwayat penugas
 const V=(id,v)=>{const e=$(id);e.type=='checkbox'?e.checked=!!v:e.value=v??''};
 function openForm(id){if(!ADM)return;editId=id||null;const a=A.find(x=>x.id==id)||{};$('ft').textContent=id?'Edit Kegiatan':'Input Kegiatan Baru';
  V('f_nama',a.nama);V('f_tgl',a.tanggal);V('f_tempat',a.tempat);V('f_klien',a.klien);V('f_desk',a.deskripsi);V('f_fl',a.fotoLink);const KAT=[...$('f_kat').options].map(o=>o.value),k=a.kategori||'Penyuluhan';V('f_kat',KAT.includes(k)?k:'Lainnya');V('f_kat2',KAT.includes(k)?'':k);katT();V('f_st',a.suratTugas);V('f_stok',hasST(a)&&!a.suratTugas);
- V('f_sm',a.suratMasuk);V('f_lap',a.laporan);V('f_dok',a.dokumentasi);V('f_cost',a.cost);V('f_rev',a.revenue);V('f_target',a.target);V('f_hadir',a.hadir);V('f_konv',a.konversi);
+ V('f_sm',a.suratMasuk);V('f_lap',a.laporan);V('f_dok',a.dokumentasi);V('f_cost',a.cost);V('f_rev',a.revenue);V('f_target',a.target);V('f_hadir',a.hadir);V('f_konv',a.konversi);V('f_reach',a.reach);V('f_media',a.media);V('f_konten',a.konten);V('f_views',a.views);V('f_bv',a.brandVal);
  $('f_foto').value='';pg=(a.petugas||[]).map(p=>({...p}));foto=a.foto||'';renderPg();prev();$('fm').classList.remove('hidden')}
 const katT=()=>$('f_kat2').classList.toggle('hidden',$('f_kat').value!='Lainnya');
 function closeForm(){$('fm').classList.add('hidden')}
@@ -291,7 +314,7 @@ $('af').onsubmit=e=>{e.preventDefault();
  const g=id=>$(id).value.trim(),st_=g('f_st');
  const d={nama:g('f_nama'),tanggal:$('f_tgl').value,tempat:g('f_tempat'),klien:g('f_klien'),deskripsi:g('f_desk'),kategori:$('f_kat').value=='Lainnya'?(g('f_kat2')||'Lainnya'):$('f_kat').value,suratTugas:st_,stOk:$('f_stok').checked,
   statusSuratTugas:(st_||$('f_stok').checked)?'Tersedia':'Belum Ada',suratMasuk:g('f_sm'),laporan:g('f_lap'),dokumentasi:g('f_dok'),
-  cost:num(g('f_cost')),revenue:num(g('f_rev')),target:num(g('f_target')),hadir:num(g('f_hadir')),konversi:num(g('f_konv')),foto,fotoLink:g('f_fl'),petugas:pg};
+  cost:num(g('f_cost')),revenue:num(g('f_rev')),target:num(g('f_target')),hadir:num(g('f_hadir')),konversi:num(g('f_konv')),reach:num(g('f_reach')),media:num(g('f_media')),konten:num(g('f_konten')),views:num(g('f_views')),brandVal:num(g('f_bv')),foto,fotoLink:g('f_fl'),petugas:pg};
  if(d.konversi>d.hadir&&d.hadir&&!confirm('Pasien terkonversi lebih besar dari peserta hadir. Tetap simpan?'))return;
  if(editId){const i=A.findIndex(a=>a.id==editId);A[i]={...A[i],...d}}else A.push({id:'act_'+Date.now()+Math.random().toString(36).slice(2,7),createdAt:new Date().toISOString(),...d});
  pg.forEach(p=>{const x=P.find(y=>y.nama.toLowerCase()==p.nama.toLowerCase());if(x){if(p.wa)x.wa=p.wa}else P.push({nama:p.nama,wa:p.wa})});P.sort((a,b)=>a.nama.localeCompare(b.nama));
