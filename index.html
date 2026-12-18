@@ -31,6 +31,9 @@ body{font-family:Inter,'Segoe UI',sans-serif;background:#f8fafc;color:#1f2937}
 @keyframes fi{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .fi{animation:fi .25s}
 .viewer .adm{display:none!important}
+.tw{max-height:calc(100vh - 230px);min-height:200px;overflow:auto}
+.tw th{position:sticky;top:0;z-index:5;box-shadow:0 1px 0 #e5e7eb}
+.tw tr.tot td{position:sticky;bottom:0;background:#f9fafb;box-shadow:0 -1px 0 #e5e7eb}
 </style>
 </head>
 <body>
@@ -155,7 +158,7 @@ const search=()=>`<input class="inp md:w-72" placeholder="Cari kegiatan, klien, 
 /* ---------- LOGIN & NAV ---------- */
 /* ---------- FIREBASE ---------- */
 const FIREBASE_CONFIG={apiKey:"AIzaSyDdoYjxKOXqJ_7tp-DSPmvK_8IwoRZBWSc",authDomain:"kegiatan-promkes-rsups.firebaseapp.com",projectId:"kegiatan-promkes-rsups",storageBucket:"kegiatan-promkes-rsups.firebasestorage.app",messagingSenderId:"465828852817",appId:"1:465828852817:web:0bf7f81fb5f5e0c595b470"};
-const ADMIN_EMAIL='indrihamidah@gmail.com'; // email admin (harus sama dengan di Firestore Rules)
+const ADMIN_EMAIL='GANTI_DENGAN_EMAIL_ADMIN'; // email admin (harus sama dengan di Firestore Rules)
 const fb={};let ADM=false,ready=false,unsubs=[],last={k:{},p:{}};
 const rid=x=>x+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function sync(col,arr,lm,ops){const seen={};arr.forEach(o=>{seen[o.id]=1;const j=JSON.stringify(o);if(lm[o.id]!==j){lm[o.id]=j;const d=JSON.parse(j);delete d.id;ops.push(fb.setDoc(fb.doc(fb.db,col,o.id),d))}});
@@ -244,16 +247,16 @@ function st(){const all=list(),b=all.filter(a=>!hasST(a)).length;let l=all;
 function mkt(){const l=list(),t=tot(l);
  return `<div class="flex flex-wrap items-end justify-between gap-3 mb-4"><div><h2 class="text-xl font-bold">Marketing: Cost &amp; Revenue</h2><p class="text-sm text-gray-500">Biaya, pendapatan, peserta hadir, dan pasien terkonversi per kegiatan.</p></div>${search()}</div>
  <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">${kpi('fa-coins','Cost',rp(t.c))}${kpi('fa-sack-dollar','Revenue',rp(t.r))}${kpi('fa-chart-line','Profit',`<span class="${t.p<0?'text-red-600':'text-green-600'}">${rp(t.p)}</span>`,'ROI '+t.roi+'%')}${kpi('fa-user-check','Konversi',t.cr+'%',t.k+' dari '+t.h+' hadir')}</div>
- ${l.length?`<div class="card overflow-x-auto"><table class="tb w-full"><tr><th>Tanggal</th><th>Kegiatan</th><th>Klien</th><th>Hadir</th><th>Konversi</th><th>Conv %</th><th>Cost</th><th>Revenue</th><th>Profit</th><th>ROI</th><th></th></tr>
+ ${l.length?`<div class="card tw"><table class="tb w-full"><tr><th>Tanggal</th><th>Kegiatan</th><th>Klien</th><th>Hadir</th><th>Konversi</th><th>Conv %</th><th>Cost</th><th>Revenue</th><th>Profit</th><th>ROI</th><th></th></tr>
  ${l.map(a=>{const c=num(a.cost),r=num(a.revenue),p=r-c;return `<tr><td class="whitespace-nowrap">${fd(a.tanggal)}</td><td class="font-medium min-w-[180px]">${esc(a.nama)}<div class="text-[11px] text-gray-400">${esc(a.kategori||'')}</div></td><td>${esc(a.klien||'-')}</td><td>${num(a.hadir)}${num(a.target)?`<span class="text-gray-400">/${num(a.target)}</span>`:''}</td><td>${num(a.konversi)}</td><td>${pct(num(a.konversi),num(a.hadir))}%</td><td class="whitespace-nowrap">${rp(c)}</td><td class="whitespace-nowrap">${rp(r)}</td><td class="whitespace-nowrap font-semibold ${p<0?'text-red-600':'text-green-600'}">${rp(p)}</td><td>${c?Math.round(p/c*100)+'%':'-'}</td><td><button class="adm text-gray-500 hover:text-[#00A89D]" onclick="openForm('${a.id}')"><i class="fa-solid fa-pencil"></i></button></td></tr>`}).join('')}
- <tr class="font-bold bg-gray-50"><td colspan="3">TOTAL</td><td>${t.h}</td><td>${t.k}</td><td>${t.cr}%</td><td>${rp(t.c)}</td><td>${rp(t.r)}</td><td class="${t.p<0?'text-red-600':'text-green-600'}">${rp(t.p)}</td><td>${t.roi}%</td><td></td></tr></table></div>`:empty()}`}
+ <tr class="tot font-bold bg-gray-50"><td colspan="3">TOTAL</td><td>${t.h}</td><td>${t.k}</td><td>${t.cr}%</td><td>${rp(t.c)}</td><td>${rp(t.r)}</td><td class="${t.p<0?'text-red-600':'text-green-600'}">${rp(t.p)}</td><td>${t.roi}%</td><td></td></tr></table></div>`:empty()}`}
 
 /* ---------- MONITORING ---------- */
 function monit(){const l=list();
  const items=a=>[hasST(a),!!a.suratMasuk,!!a.laporan,!!a.dokumentasi,!!(a.foto||a.fotoLink),num(a.hadir)>0&&(num(a.cost)>0||num(a.revenue)>0)];
  const ic=v=>v?'<i class="fa-solid fa-circle-check text-green-500"></i>':'<i class="fa-regular fa-circle text-gray-300"></i>';
  return `<div class="flex flex-wrap items-end justify-between gap-3 mb-4"><div><h2 class="text-xl font-bold">Monitoring Kelengkapan</h2><p class="text-sm text-gray-500">Pantau dokumen dan data setiap kegiatan agar tidak ada yang terlewat.</p></div>${search()}</div>
- ${l.length?`<div class="card overflow-x-auto"><table class="tb w-full"><tr><th>Tanggal</th><th>Kegiatan</th><th class="text-center">Surat Tugas</th><th class="text-center">Permohonan</th><th class="text-center">Laporan</th><th class="text-center">Dokumentasi</th><th class="text-center">Foto</th><th class="text-center">Data Hasil</th><th>Kelengkapan</th></tr>
+ ${l.length?`<div class="card tw"><table class="tb w-full"><tr><th>Tanggal</th><th>Kegiatan</th><th class="text-center">Surat Tugas</th><th class="text-center">Permohonan</th><th class="text-center">Laporan</th><th class="text-center">Dokumentasi</th><th class="text-center">Foto</th><th class="text-center">Data Hasil</th><th>Kelengkapan</th></tr>
  ${l.map(a=>{const it=items(a),n=it.filter(Boolean).length,p=Math.round(n/6*100);const late=a.tanggal<today&&!a.laporan;
  return `<tr><td class="whitespace-nowrap">${fd(a.tanggal)}<div class="text-[11px] ${a.tanggal>today?'text-blue-500':'text-gray-400'}">${a.tanggal>today?'akan datang':'selesai'}</div></td><td class="font-medium min-w-[180px]">${esc(a.nama)}${late?'<div class="text-[11px] text-red-500">Laporan belum dibuat</div>':''}</td>
  ${it.map(v=>`<td class="text-center">${ic(v)}</td>`).join('')}<td class="min-w-[120px]"><div class="h-2 bg-gray-100 rounded-full"><div class="h-2 rounded-full ${p==100?'bg-green-500':p>=50?'bg-[#00A89D]':'bg-amber-400'}" style="width:${p}%"></div></div><span class="text-[11px] text-gray-500">${p}%</span> <button class="adm text-gray-400 hover:text-[#00A89D] ml-2" onclick="openForm('${a.id}')"><i class="fa-solid fa-pencil"></i></button></td></tr>`}).join('')}</table></div>`:empty()}`}
@@ -262,7 +265,7 @@ function monit(){const l=list();
 let pe=-1;
 function ptg(){return `<h2 class="text-xl font-bold mb-1">Database Petugas</h2><p class="text-sm text-gray-500 mb-4">Tambah, ubah, atau hapus petugas. Perubahan nama/nomor WA ikut diperbarui di semua kegiatan.</p>
  <div class="adm card p-3 mb-3 flex flex-wrap gap-2"><input id="pn_n" class="inp md:!w-64" placeholder="Nama petugas baru"><input id="pn_w" class="inp md:!w-56" placeholder="No WA (628...)"><button class="btn b1" onclick="pAdd()"><i class="fa-solid fa-plus"></i> Tambah</button></div>
- <div class="card overflow-x-auto"><table class="tb w-full"><tr><th>No</th><th>Nama</th><th>WhatsApp</th><th>Penugasan</th><th class="text-center">Aksi</th></tr>
+ <div class="card tw"><table class="tb w-full"><tr><th>No</th><th>Nama</th><th>WhatsApp</th><th>Penugasan</th><th class="text-center">Aksi</th></tr>
  ${P.length?P.map((p,i)=>pe==i?`<tr class="bg-teal-50"><td>${i+1}</td><td><input id="pe_n" class="inp" value="${esc(p.nama)}"></td><td><input id="pe_w" class="inp" value="${esc(p.wa)}"></td><td></td><td class="text-center whitespace-nowrap"><button class="btn b1" onclick="pSave(${i})">Simpan</button> <button class="btn b2" onclick="pe=-1;render()">Batal</button></td></tr>`
  :`<tr><td>${i+1}</td><td class="font-medium">${esc(p.nama)}</td><td>${p.wa?`<a class="text-green-600" target="_blank" href="https://wa.me/${p.wa.replace(/\D/g,'')}"><i class="fa-brands fa-whatsapp"></i> ${esc(p.wa)}</a>`:'-'}</td><td>${A.filter(a=>a.petugas.some(x=>x.nama==p.nama)).length}</td><td class="text-center whitespace-nowrap"><button class="adm text-gray-500 hover:text-[#00A89D] p-1" onclick="pe=${i};render()" title="Edit"><i class="fa-solid fa-pencil"></i></button><button class="adm text-gray-500 hover:text-red-500 p-1 ml-1" onclick="pDel(${i})" title="Hapus"><i class="fa-solid fa-trash-can"></i></button></td></tr>`).join(''):'<tr><td colspan="5" class="text-center text-gray-400 py-6">Belum ada petugas.</td></tr>'}</table></div>`}
 const pSort=()=>P.sort((a,b)=>a.nama.localeCompare(b.nama));
