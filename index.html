@@ -31,6 +31,7 @@ body{font-family:Inter,'Segoe UI',sans-serif;background:#f8fafc;color:#1f2937}
 @keyframes fi{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .fi{animation:fi .25s}
 .viewer .adm{display:none!important}
+.editor .ao{display:none!important}
 .tw{max-height:calc(100vh - 230px);min-height:200px;overflow:auto}
 .tw th{position:sticky;top:0;z-index:5;box-shadow:0 1px 0 #e5e7eb}
 .tw tr.tot td{position:sticky;bottom:0;background:#f9fafb;box-shadow:0 -1px 0 #e5e7eb}
@@ -78,7 +79,7 @@ body{font-family:Inter,'Segoe UI',sans-serif;background:#f8fafc;color:#1f2937}
         <select id="mSel" class="inp !w-auto" onchange="M=this.value;render()"></select>
         <button class="btn b2" onclick="xl()" title="Laporan kegiatan bulanan: Date, Activity, Client Name, Actual, Cost, Photo"><i class="fa-solid fa-file-excel text-green-600"></i> Excel</button>
         <button class="btn b2" onclick="wd()" title="Unduh Word"><i class="fa-solid fa-file-word text-blue-600"></i> Word</button>
-        <span class="text-xs text-gray-500 hidden md:inline"><i class="fa-solid fa-circle-user text-[#00A89D]"></i> <b id="un"></b></span><button class="btn b2" onclick="backup()" title="Backup data (unduh .json)"><i class="fa-solid fa-cloud-arrow-down text-[#00837B]"></i> Backup</button><button class="btn b2 adm" onclick="$('rf').click()" title="Restore dari file backup"><i class="fa-solid fa-cloud-arrow-up text-[#00837B]"></i> Restore</button><input type="file" id="rf" accept=".json,application/json" class="hidden" onchange="restore(this)"><button class="btn b1 adm" onclick="openForm()"><i class="fa-solid fa-plus"></i> Kegiatan</button><button class="btn b2 adm" onclick="sharePub()" title="Terbitkan dan salin link dashboard publik"><i class="fa-solid fa-globe text-[#00837B]"></i> Publik</button><button class="btn b2" onclick="logout()" title="Keluar"><i class="fa-solid fa-right-from-bracket"></i></button>
+        <span class="text-xs text-gray-500 hidden md:inline"><i class="fa-solid fa-circle-user text-[#00A89D]"></i> <b id="un"></b></span><button class="btn b2" onclick="backup()" title="Backup data (unduh .json)"><i class="fa-solid fa-cloud-arrow-down text-[#00837B]"></i> Backup</button><button class="btn b2 adm ao" onclick="$('rf').click()" title="Restore dari file backup"><i class="fa-solid fa-cloud-arrow-up text-[#00837B]"></i> Restore</button><input type="file" id="rf" accept=".json,application/json" class="hidden" onchange="restore(this)"><button class="btn b1 adm" onclick="openForm()"><i class="fa-solid fa-plus"></i> Kegiatan</button><button class="btn b2 adm" onclick="sharePub()" title="Terbitkan dan salin link dashboard publik"><i class="fa-solid fa-globe text-[#00837B]"></i> Publik</button><button class="btn b2" onclick="logout()" title="Keluar"><i class="fa-solid fa-right-from-bracket"></i></button>
       </div>
     </div>
     <nav class="max-w-7xl mx-auto px-4 mt-2 flex overflow-x-auto">
@@ -179,12 +180,13 @@ const search=()=>`<div class="flex gap-2 items-center"><input class="inp md:w-72
 /* ---------- LOGIN & NAV ---------- */
 /* ---------- FIREBASE ---------- */
 const FIREBASE_CONFIG={apiKey:"AIzaSyDdoYjxKOXqJ_7tp-DSPmvK_8IwoRZBWSc",authDomain:"kegiatan-promkes-rsups.firebaseapp.com",projectId:"kegiatan-promkes-rsups",storageBucket:"kegiatan-promkes-rsups.firebasestorage.app",messagingSenderId:"465828852817",appId:"1:465828852817:web:0bf7f81fb5f5e0c595b470"};
-const ADMIN_EMAIL='GANTI_DENGAN_EMAIL_ADMIN'; // email admin (harus sama dengan di Firestore Rules)
-const fb={};let ADM=false,ready=false,unsubs=[],last={k:{},p:{}};
+const ADMIN_EMAIL='GANTI_DENGAN_EMAIL_ADMIN'; // admin: bisa semua, termasuk hapus dan restore (harus sama dengan di Firestore Rules)
+const EDITOR_EMAILS=['pkrsrsups@gmail.com']; // editor: bisa menambah dan mengedit, tidak bisa menghapus (harus sama dengan di Firestore Rules)
+const fb={};let ADM=false,EDT=false,ready=false,unsubs=[],last={k:{},p:{}};
 const rid=x=>x+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function sync(col,arr,lm,ops){const seen={};arr.forEach(o=>{seen[o.id]=1;const j=JSON.stringify(o);if(lm[o.id]!==j){lm[o.id]=j;const d=JSON.parse(j);delete d.id;ops.push(fb.setDoc(fb.doc(fb.db,col,o.id),d))}});
  Object.keys(lm).forEach(id=>{if(!seen[id]){delete lm[id];ops.push(fb.deleteDoc(fb.doc(fb.db,col,id)))}})}
-async function save(){if(!ADM)return toast('Hanya admin yang dapat mengubah data',1);
+async function save(){if(!EDT)return toast('Akun Anda tidak memiliki izin mengubah data',1);
  try{P.forEach(p=>{if(!p.id)p.id=rid('p')});A.forEach(a=>{if(!a.id)a.id=rid('act_')});const ops=[];sync('kegiatan',A,last.k,ops);sync('petugas',P,last.p,ops);await Promise.all(ops);await publish()}
  catch(e){toast('Gagal menyimpan ke server ('+(e.code||e.message)+')',1)}}
 function listen(){let n=0;const col=(name,fn)=>{let first=1;unsubs.push(fb.onSnapshot(fb.collection(fb.db,name),sn=>{fn(sn.docs.map(d=>({...d.data(),id:d.id})));if(first){first=0;n++}if(n>=2){ready=true;render()}},er=>toast('Gagal membaca data ('+er.code+')',1)))};
@@ -197,7 +199,7 @@ const PUB=location.hash==='#publik';let PA=[],PU='',PM='',pch={};
 window.onhashchange=()=>location.reload();
 if(PUB){$('login').classList.add('hidden');$('pub').classList.remove('hidden');$('pubMain').innerHTML='<p class="text-center text-gray-400 py-20"><i class="fa-solid fa-spinner fa-spin"></i> Memuat data…</p>'}
 const pubData=()=>({updated:new Date().toISOString(),k:A.filter(a=>a.tanggal).sort((x,y)=>y.tanggal.localeCompare(x.tanggal)).slice(0,800).map(a=>({t:a.tanggal,n:a.nama||'',p:a.tempat||'',c:a.kategori||'Lainnya',h:num(a.hadir),v:num(a.konversi),r:num(a.reach),m:num(a.media),o:num(a.konten),w:num(a.views)}))});
-async function publish(){if(!ADM||!fb.db)return;try{await fb.setDoc(fb.doc(fb.db,'publik','ringkasan'),pubData())}catch(e){toast('Gagal memperbarui dashboard publik ('+(e.code||e.message)+')',1)}}
+async function publish(){if(!EDT||!fb.db)return;try{await fb.setDoc(fb.doc(fb.db,'publik','ringkasan'),pubData())}catch(e){toast('Gagal memperbarui dashboard publik ('+(e.code||e.message)+')',1)}}
 async function sharePub(){await publish();const u=location.origin+location.pathname+'#publik';
  try{await navigator.clipboard.writeText(u);toast('Dashboard publik diperbarui. Link disalin.')}catch(e){prompt('Salin link dashboard publik:',u)}}
 function listenPub(){unsubs.push(fb.onSnapshot(fb.doc(fb.db,'publik','ringkasan'),sn=>{const d=sn.exists()?sn.data():{};PA=d.k||[];PU=d.updated||'';pubRender()},er=>{$('pubMain').innerHTML='<p class="text-center text-red-500 py-20">Gagal memuat dashboard ('+esc(er.code)+'). Periksa Rules Firestore.</p>'}))}
@@ -233,8 +235,8 @@ function logout(){fb.signOut(fb.auth)}
  au.onAuthStateChanged(fb.auth,u=>{unsubs.forEach(f=>f());unsubs=[];ready=false;
   if(PUB){$('app').classList.add('hidden');$('login').classList.add('hidden');$('pub').classList.remove('hidden');listenPub();return}
   if(!u){$('app').classList.add('hidden');$('login').classList.remove('hidden');return}
-  ADM=(u.email||'').toLowerCase()===ADMIN_EMAIL.toLowerCase();document.body.classList.toggle('viewer',!ADM);
-  $('un').textContent=u.email+(ADM?' (Admin)':' (Viewer)');$('login').classList.add('hidden');$('app').classList.remove('hidden');render();listen();toast('Selamat datang!')})
+  const em=(u.email||'').toLowerCase();ADM=em===ADMIN_EMAIL.toLowerCase();EDT=ADM||EDITOR_EMAILS.some(x=>x.toLowerCase()===em);document.body.classList.toggle('viewer',!EDT);document.body.classList.toggle('editor',EDT&&!ADM);
+  $('un').textContent=u.email+(ADM?' (Admin)':EDT?' (Editor)':' (Viewer)');$('login').classList.add('hidden');$('app').classList.remove('hidden');render();listen();toast('Selamat datang!')})
 }catch(e){toast('Gagal memuat Firebase. Cek koneksi internet.',1)}})();
 const mig=()=>{const n=ld('promkes_activities').length;return ADM&&n&&!localStorage.promkes_migrated?`<div class="card p-4 mb-4 bg-teal-50 border-teal-200 flex flex-wrap items-center justify-between gap-2 text-sm"><span>Ditemukan <b>${n}</b> kegiatan lama di browser ini.</span><button class="btn b1" onclick="migrasi()">Pindahkan ke Firebase</button></div>`:''};
 async function migrasi(){const oa=ld('promkes_activities'),op=ld('promkes_petugas');if(!confirm(`Pindahkan ${oa.length} kegiatan dan ${op.length} petugas dari browser ini ke Firebase?`))return;
@@ -307,7 +309,7 @@ function st(){const all=list(),b=all.filter(a=>!hasST(a)).length;let l=all;
  ${a.klien?`<p class="text-xs text-gray-500 mt-1"><i class="fa-solid fa-handshake w-4"></i> ${esc(a.klien)}</p>`:''}
  <p class="text-xs mt-2 text-gray-600"><b>Petugas:</b> ${a.petugas.length?a.petugas.map(p=>esc(p.nama)).join(', '):'<i class="text-gray-400">belum ada</i>'}</p>
  ${fsrc(a)?`<img src="${esc(fsrc(a))}" loading="lazy" referrerpolicy="no-referrer" class="h-24 rounded-lg mt-2 object-cover" onerror="this.remove()">`:''}<div class="mt-2">${lk(a.suratTugas,'fa-solid fa-file-signature','Surat Tugas')}${lk(a.suratMasuk,'fa-solid fa-envelope-open-text','Permohonan')}${lk(a.laporan,'fa-solid fa-file-lines','Laporan')}${lk(a.dokumentasi,'fa-regular fa-images','Dokumentasi')}</div>
- <div class="adm flex justify-between items-center border-t mt-3 pt-3"><div><button class="text-gray-500 hover:text-[#00A89D] p-1" onclick="openForm('${a.id}')" title="Edit"><i class="fa-solid fa-pencil"></i></button><button class="text-gray-500 hover:text-red-500 p-1 ml-1" onclick="del('${a.id}')" title="Hapus"><i class="fa-solid fa-trash-can"></i></button></div>
+ <div class="adm flex justify-between items-center border-t mt-3 pt-3"><div><button class="text-gray-500 hover:text-[#00A89D] p-1" onclick="openForm('${a.id}')" title="Edit"><i class="fa-solid fa-pencil"></i></button><button class="ao text-gray-500 hover:text-red-500 p-1 ml-1" onclick="del('${a.id}')" title="Hapus"><i class="fa-solid fa-trash-can"></i></button></div>
  <button class="btn text-white bg-[#25D366] hover:bg-[#128C7E]" onclick="wa('${a.id}')"><i class="fa-brands fa-whatsapp"></i> Kirim ke Petugas</button></div></div>`}).join('')}</div>`:empty()}`}
 
 /* ---------- MARKETING ---------- */
@@ -334,16 +336,16 @@ function ptg(){return `<div class="flex flex-wrap items-end justify-between gap-
  <div class="adm card p-3 mb-3 flex flex-wrap gap-2"><input id="pn_n" class="inp md:!w-64" placeholder="Nama petugas baru"><input id="pn_w" class="inp md:!w-56" placeholder="No WA (628...)"><button class="btn b1" onclick="pAdd()"><i class="fa-solid fa-plus"></i> Tambah</button></div>
  <div class="card tw"><table class="tb w-full"><tr><th>No</th><th>Nama</th><th>WhatsApp</th><th>Penugasan</th><th class="text-center">Aksi</th></tr>
  ${P.length?P.map((p,i)=>pe==i?`<tr class="bg-teal-50"><td>${i+1}</td><td><input id="pe_n" class="inp" value="${esc(p.nama)}"></td><td><input id="pe_w" class="inp" value="${esc(p.wa)}"></td><td></td><td class="text-center whitespace-nowrap"><button class="btn b1" onclick="pSave(${i})">Simpan</button> <button class="btn b2" onclick="pe=-1;render()">Batal</button></td></tr>`
- :`<tr><td>${i+1}</td><td class="font-medium">${esc(p.nama)}</td><td>${p.wa?`<a class="text-green-600" target="_blank" href="https://wa.me/${p.wa.replace(/\D/g,'')}"><i class="fa-brands fa-whatsapp"></i> ${esc(p.wa)}</a>`:'-'}</td><td>${A.filter(a=>a.petugas.some(x=>x.nama==p.nama)).length}</td><td class="text-center whitespace-nowrap"><button class="adm text-gray-500 hover:text-[#00A89D] p-1" onclick="pe=${i};render()" title="Edit"><i class="fa-solid fa-pencil"></i></button><button class="adm text-gray-500 hover:text-red-500 p-1 ml-1" onclick="pDel(${i})" title="Hapus"><i class="fa-solid fa-trash-can"></i></button></td></tr>`).join(''):'<tr><td colspan="5" class="text-center text-gray-400 py-6">Belum ada petugas.</td></tr>'}</table></div>`}
+ :`<tr><td>${i+1}</td><td class="font-medium">${esc(p.nama)}</td><td>${p.wa?`<a class="text-green-600" target="_blank" href="https://wa.me/${p.wa.replace(/\D/g,'')}"><i class="fa-brands fa-whatsapp"></i> ${esc(p.wa)}</a>`:'-'}</td><td>${A.filter(a=>a.petugas.some(x=>x.nama==p.nama)).length}</td><td class="text-center whitespace-nowrap"><button class="adm text-gray-500 hover:text-[#00A89D] p-1" onclick="pe=${i};render()" title="Edit"><i class="fa-solid fa-pencil"></i></button><button class="adm ao text-gray-500 hover:text-red-500 p-1 ml-1" onclick="pDel(${i})" title="Hapus"><i class="fa-solid fa-trash-can"></i></button></td></tr>`).join(''):'<tr><td colspan="5" class="text-center text-gray-400 py-6">Belum ada petugas.</td></tr>'}</table></div>`}
 const pSort=()=>P.sort((a,b)=>a.nama.localeCompare(b.nama));
 function pAdd(){const n=$('pn_n').value.trim(),w=$('pn_w').value.trim();if(!n)return toast('Nama petugas kosong',1);if(P.some(x=>x.nama.toLowerCase()==n.toLowerCase()))return toast('Nama sudah ada',1);P.push({nama:n,wa:w});pSort();save();render();toast('Petugas ditambahkan')}
 function pSave(i){const n=$('pe_n').value.trim(),w=$('pe_w').value.trim();if(!n)return toast('Nama kosong',1);if(P.some((x,j)=>j!=i&&x.nama.toLowerCase()==n.toLowerCase()))return toast('Nama sudah ada',1);
  const old=P[i].nama;P[i]={nama:n,wa:w};A.forEach(a=>a.petugas.forEach(x=>{if(x.nama==old){x.nama=n;x.wa=w}}));pSort();pe=-1;save();render();toast('Petugas diperbarui')}
-function pDel(i){if(confirm('Hapus '+P[i].nama+' dari database? (Riwayat penugasan di kegiatan tidak berubah)')){P.splice(i,1);save();render();toast('Petugas dihapus')}}
+function pDel(i){if(!ADM)return;if(confirm('Hapus '+P[i].nama+' dari database? (Riwayat penugasan di kegiatan tidak berubah)')){P.splice(i,1);save();render();toast('Petugas dihapus')}}
 
 /* ---------- FORM ---------- */
 const V=(id,v)=>{const e=$(id);e.type=='checkbox'?e.checked=!!v:e.value=v??''};
-function openForm(id){if(!ADM)return;editId=id||null;const a=A.find(x=>x.id==id)||{};$('ft').textContent=id?'Edit Kegiatan':'Input Kegiatan Baru';
+function openForm(id){if(!EDT)return;editId=id||null;const a=A.find(x=>x.id==id)||{};$('ft').textContent=id?'Edit Kegiatan':'Input Kegiatan Baru';
  V('f_nama',a.nama);V('f_tgl',a.tanggal);V('f_tempat',a.tempat);V('f_klien',a.klien);V('f_desk',a.deskripsi);V('f_fl',a.fotoLink);const KAT=[...$('f_kat').options].map(o=>o.value),k=a.kategori||'Penyuluhan';V('f_kat',KAT.includes(k)?k:'Lainnya');V('f_kat2',KAT.includes(k)?'':k);katT();V('f_st',a.suratTugas);V('f_stok',hasST(a)&&!a.suratTugas);
  V('f_sm',a.suratMasuk);V('f_lap',a.laporan);V('f_dok',a.dokumentasi);V('f_cost',a.cost);V('f_rev',a.revenue);V('f_target',a.target);V('f_hadir',a.hadir);V('f_konv',a.konversi);V('f_reach',a.reach);V('f_media',a.media);V('f_konten',a.konten);V('f_views',a.views);V('f_bv',a.brandVal);
  $('f_foto').value='';pg=(a.petugas||[]).map(p=>({...p}));foto=a.foto||'';renderPg();prev();$('fm').classList.remove('hidden')}
@@ -363,7 +365,7 @@ $('af').onsubmit=e=>{e.preventDefault();
  if(editId){const i=A.findIndex(a=>a.id==editId);A[i]={...A[i],...d}}else A.push({id:'act_'+Date.now()+Math.random().toString(36).slice(2,7),createdAt:new Date().toISOString(),...d});
  pg.forEach(p=>{const x=P.find(y=>y.nama.toLowerCase()==p.nama.toLowerCase());if(x){if(p.wa)x.wa=p.wa}else P.push({nama:p.nama,wa:p.wa})});P.sort((a,b)=>a.nama.localeCompare(b.nama));
  save();closeForm();render();toast('Kegiatan disimpan!')};
-function del(id){if(confirm('Hapus kegiatan ini?')){A=A.filter(a=>a.id!=id);save();render();toast('Kegiatan dihapus.')}}
+function del(id){if(!ADM)return;if(confirm('Hapus kegiatan ini?')){A=A.filter(a=>a.id!=id);save();render();toast('Kegiatan dihapus.')}}
 
 /* ---------- WHATSAPP ---------- */
 function wa(id){const a=A.find(x=>x.id==id);$('wl').innerHTML=a.petugas.length?a.petugas.map((p,i)=>`<div class="flex justify-between items-center p-3 bg-gray-50 rounded-xl border"><div><p class="font-semibold text-sm">${esc(p.nama)}</p><p class="text-xs text-gray-500">${esc(p.wa)||'No. WA belum diisi'}</p></div><button class="btn text-white bg-[#25D366]" onclick="sendWA('${id}',${i})">Kirim</button></div>`).join(''):'<p class="text-xs text-red-500">Belum ada petugas.</p>';
@@ -429,7 +431,7 @@ async function xlTab(){if(typeof ExcelJS=='undefined')return toast('Library Exce
 
 /* ---------- BACKUP & RESTORE ---------- */
 function backup(){dl(new Blob([JSON.stringify({app:'promkes',v:1,tgl:new Date().toISOString(),a:A,p:P})],{type:'application/json'}),`Backup_Promkes_${today}.json`);toast('Backup diunduh ('+A.length+' kegiatan)')}
-function restore(inp){const f=inp.files[0];inp.value='';if(!f)return;const r=new FileReader();r.onload=()=>{let d;try{d=JSON.parse(r.result)}catch(e){return toast('File bukan backup yang valid',1)}
+function restore(inp){if(!ADM)return;const f=inp.files[0];inp.value='';if(!f)return;const r=new FileReader();r.onload=()=>{let d;try{d=JSON.parse(r.result)}catch(e){return toast('File bukan backup yang valid',1)}
  if(d.app!=='promkes'||!Array.isArray(d.a)||!Array.isArray(d.p))return toast('File bukan backup Promkes',1);
  if(!confirm(`Restore ${d.a.length} kegiatan dan ${d.p.length} petugas dari backup ${d.tgl?d.tgl.slice(0,10):''}?\n\nData saat ini (${A.length} kegiatan) akan DIGANTI.`))return;
  A=d.a;P=d.p;A.forEach(a=>{a.petugas=a.petugas||[]});save();render();toast('Data berhasil direstore')};r.readAsText(f)}
