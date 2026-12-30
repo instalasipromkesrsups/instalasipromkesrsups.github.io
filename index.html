@@ -44,13 +44,15 @@ body{font-family:Inter,'Segoe UI',sans-serif;background:#f8fafc;color:#1f2937}
 .pk .kpis>.card:nth-child(1){background:#8C56D4;border-color:#8C56D4;color:#fff}.pk .kpis>.card:nth-child(1) *{color:#fff!important}
 .pk .kpis>.card:nth-child(2){background:#eccbff;border-color:#DC95FF}.pk .kpis>.card:nth-child(3){background:#FFBEFB;border-color:#f7a5f2}.pk .kpis>.card:nth-child(4){background:#FFF4BF;border-color:#f3e3a0}.pk .kpis>.card:nth-child(n+2) div{color:#3d2560}.pk .kpis .text-red-600{color:#a3123f}
 .pk .pkck.on{background:#8C56D4;border-color:#8C56D4}.pk .pk-selesai,.pk .c2{background:#8C56D4;color:#fff}.pk .pk-berjalan,.pk .c1{background:#DC95FF;color:#32134f}.pk .pk-belum,.pk .c0{background:#FFF4BF;color:#5c4a00}
-.wsb{padding:.4rem .9rem;border-radius:.6rem;font-size:.8rem;font-weight:600;color:#4b5563;white-space:nowrap}.wsb.on{background:#fff;color:#00837B;box-shadow:0 1px 2px #0002}
+.wsb{padding:.32rem .75rem;border-radius:.45rem;font-size:.78rem;font-weight:600;color:#4b5563;white-space:nowrap}.wsb.on{background:#fff;color:#00837B;box-shadow:0 1px 2px #0002}
 .pk-belum{background:#f3f4f6;color:#4b5563}.pk-berjalan{background:#dbeafe;color:#1d4ed8}.pk-selesai{background:#dcfce7;color:#15803d}.pk-batal{background:#f3f4f6;color:#6b7280}.pklate{background:#fee2e2;color:#b91c1c}
 .pkck{width:1.5rem;height:1.5rem;border:2px solid #9ca3af;border-radius:9999px;flex:none;color:transparent;font-size:.7rem}.pkck.on{background:#00A89D;border-color:#00A89D;color:#fff}
 .pkc{display:inline-block;min-width:2.1rem;padding:.15rem .3rem;border-radius:.35rem;font-size:.7rem;font-weight:600;text-align:center}.c0{background:#f3f4f6;color:#4b5563}.c1{background:#dbeafe;color:#1d4ed8}.c2{background:#bbf7d0;color:#166534}.c3{background:#fecaca;color:#991b1b}
+#app header .btn{padding:.38rem .7rem}#app header .tab{padding:.4rem .8rem .45rem;font-size:.82rem;border-bottom-width:2px}
+@media(min-width:1024px){#wsw{margin-right:auto;margin-left:.75rem}}@media(max-width:1023px){#wsw{order:3}}@media(max-width:640px){#app header{position:static}}
 .hb{display:none;margin-left:.4rem}
 @media(min-width:1536px){.hb{display:inline}}
-.tw{max-height:calc(100vh - 230px);min-height:200px;overflow:auto}
+.tw{max-height:calc(100vh - 180px);min-height:200px;overflow:auto}
 .tw th{position:sticky;top:0;z-index:5;box-shadow:0 1px 0 #e5e7eb}
 .tw tr.tot td{position:sticky;bottom:0;background:#f9fafb;box-shadow:0 -1px 0 #e5e7eb}
 </style>
@@ -88,11 +90,12 @@ body{font-family:Inter,'Segoe UI',sans-serif;background:#f8fafc;color:#1f2937}
 <!-- APP -->
 <div id="app" class="hidden min-h-screen">
   <header class="bg-white border-b sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 py-2 flex flex-wrap md:flex-nowrap items-center gap-x-3 gap-y-2 justify-between">
+    <div class="max-w-7xl mx-auto px-4 py-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 justify-between">
       <div class="flex items-center gap-2.5 shrink-0">
         <img src="IMG-20260719-WA0017.jpg" class="h-8" onerror="this.remove()">
         <div class="leading-tight"><p class="font-bold text-[13px] whitespace-nowrap">Instalasi Promosi Kesehatan</p><p class="text-[10px] text-gray-500 whitespace-nowrap">RS Kemenkes Surabaya</p></div>
       </div>
+      <div id="wsw" class="inline-flex max-w-full overflow-x-auto gap-0.5 bg-gray-100 rounded-lg p-0.5" role="group" aria-label="Ruang kerja"><button class="wsb" data-w="pk" onclick="setWS('pk')">Promkes 2027</button><button class="wsb" data-w="mk" onclick="setWS('mk')">Marketing 2027</button><button class="wsb" data-w="arsip" onclick="setWS('arsip')">Data 2026</button></div>
       <div class="flex items-center gap-1.5 md:flex-nowrap flex-wrap">
         <select id="mSel" class="inp !w-auto !py-1.5 !text-xs" onchange="M=this.value;render()" title="Filter bulan"></select>
         <button class="btn b2 !px-2.5" onclick="xl()" title="Excel: laporan kegiatan bulanan (Date, Activity, Client Name, Actual, Cost, Photo)"><i class="fa-solid fa-file-excel text-green-600"></i><span class="hb">Excel</span></button>
@@ -105,8 +108,7 @@ body{font-family:Inter,'Segoe UI',sans-serif;background:#f8fafc;color:#1f2937}
         <button class="btn b2 !px-2.5" onclick="logout()" title="Keluar"><i class="fa-solid fa-right-from-bracket"></i></button>
       </div>
     </div>
-    <div class="max-w-7xl mx-auto px-4"><div class="inline-flex max-w-full overflow-x-auto gap-1 bg-gray-100 rounded-xl p-1" role="group" aria-label="Ruang kerja"><button class="wsb" data-w="pk" onclick="setWS('pk')">Promkes 2027</button><button class="wsb" data-w="mk" onclick="setWS('mk')">Marketing 2027</button><button class="wsb" data-w="arsip" onclick="setWS('arsip')">Data 2026</button></div></div>
-    <nav class="max-w-7xl mx-auto px-4 mt-2 flex overflow-x-auto">
+    <nav class="max-w-7xl mx-auto px-4 flex overflow-x-auto">
       <button class="tab hidden" data-t="pkd" onclick="go('pkd')"><i class="fa-solid fa-chart-line mr-1"></i>Dashboard</button>
       <button class="tab hidden" data-t="pkp" onclick="go('pkp')"><i class="fa-solid fa-clipboard-check mr-1"></i>Program Kerja</button>
       <button class="tab hidden" data-t="pki" onclick="go('pki')"><i class="fa-solid fa-bullseye mr-1"></i>Indikator</button>
@@ -118,7 +120,7 @@ body{font-family:Inter,'Segoe UI',sans-serif;background:#f8fafc;color:#1f2937}
       <button class="tab" data-t="ptg" onclick="go('ptg')"><i class="fa-solid fa-users mr-1"></i>Petugas</button>
     </nav>
   </header>
-  <main id="main" class="max-w-7xl mx-auto p-4 md:p-6 pb-24"></main>
+  <main id="main" class="max-w-7xl mx-auto p-4 md:px-6 md:pt-4 pb-24"></main>
 </div>
 
 <!-- MODAL FORM -->
