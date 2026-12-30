@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>Catatan Tindakan Tim Medis - RS Kemenkes Surabaya</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{font-family:Inter,'Segoe UI',sans-serif;background:#f1f5f9;color:#1f2937}
+.inp{width:100%;border:1px solid #d1d5db;border-radius:.75rem;padding:.65rem .8rem;font-size:16px;background:#fff}
+.inp:focus{outline:2px solid #00A89D;border-color:#00A89D}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:1rem;padding:1rem;box-shadow:0 1px 2px #0001}
+.h{font-weight:700;font-size:.95rem;margin-bottom:.6rem;display:flex;align-items:center;gap:.5rem}
+.h i{color:#00A89D}
+.lb{display:block;font-size:.8rem;font-weight:600;color:#4b5563;margin-bottom:.25rem}
+.chip{display:inline-flex;align-items:center;gap:.4rem;padding:.55rem .85rem;border-radius:9999px;border:1px solid #d1d5db;background:#fff;font-size:.85rem;font-weight:500;cursor:pointer;user-select:none;transition:.12s}
+.chip.on{background:#00A89D;border-color:#00A89D;color:#fff}
+.btn{padding:.7rem 1.1rem;border-radius:.8rem;font-weight:600;font-size:.95rem;display:inline-flex;align-items:center;justify-content:center;gap:.5rem}
+.b1{background:#00A89D;color:#fff}.b1:active{background:#00837B}
+.b2{background:#f3f4f6;color:#374151}
+.rm{color:#ef4444;padding:.5rem}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#00A89D;color:#fff;padding:12px 18px;border-radius:10px;opacity:0;pointer-events:none;transition:.3s;z-index:100;max-width:90vw;text-align:center}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header class="bg-white border-b sticky top-0 z-20">
+  <div class="max-w-2xl mx-auto px-4 py-2.5 flex items-center gap-3">
+    <img src="IMG-20260719-WA0017.jpg" class="h-9" onerror="this.remove()">
+    <div class="leading-tight min-w-0"><p class="font-bold text-sm truncate" id="hTitle">Catatan Tindakan Tim Medis</p><p class="text-[11px] text-gray-500 truncate" id="hSub">RS Kemenkes Surabaya</p></div>
+    <span id="net" class="ml-auto text-[11px] font-semibold px-2 py-1 rounded-full bg-green-100 text-green-700 whitespace-nowrap">Online</span>
+  </div>
+</header>
+<main id="root" class="max-w-2xl mx-auto p-4 pb-28"><p class="text-center text-gray-400 py-20"><i class="fa-solid fa-spinner fa-spin"></i> Memuat form…</p></main>
+<div id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const FIREBASE_CONFIG={apiKey:"AIzaSyDdoYjxKOXqJ_7tp-DSPmvK_8IwoRZBWSc",authDomain:"kegiatan-promkes-rsups.firebaseapp.com",projectId:"kegiatan-promkes-rsups",storageBucket:"kegiatan-promkes-rsups.firebasestorage.app",messagingSenderId:"465828852817",appId:"1:465828852817:web:0bf7f81fb5f5e0c595b470"};
+const EID=(new URLSearchParams(location.search).get('e')||'').trim();
+const TINDAKAN=['Anamnesis & pemeriksaan fisik','Pengukuran tanda vital','Cek gula darah','EKG','Perawatan luka','Penjahitan luka','Balut / bidai','Kompres dingin / hangat','Pemberian oksigen','Nebulisasi','Pemasangan infus','Injeksi','Istirahat / observasi','Edukasi','Rujuk ke RS'];
+const DX=['Kelelahan / dehidrasi','Cedera otot / keseleo','Luka lecet / robek','Nyeri kepala','Mual / muntah','Hipertensi','Hipoglikemia','ISPA','Pingsan (sinkop)','Sesak napas','Nyeri dada','Reaksi alergi','Nyeri perut','Kram otot'];
+const OBAT_DEF=['Paracetamol 500 mg','Antasida','Oralit','NaCl 0,9% infus','NaCl 0,9% irigasi','Povidone iodine','Plester','Kasa steril','Handscoon','Spuit','Bebat elastis','Minyak kayu putih','Cold pack'];
+const SATUAN=['tablet','kapsul','sachet','botol','ampul','vial','tube','pcs','lembar','buah','ml','tetes'];
+const DISPO=['Kembali beraktivitas','Observasi di pos medis','Pulang','Dirujuk ke RS','Lainnya'];
+const LS_H='tm_hist_'+EID, LS_P='tm_pet_'+EID, LS_E='tm_ev_'+EID;
+const jl=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||d)}catch(e){return JSON.parse(d)}};
+const js=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let EV=null,fb={},PS=new Set(jl(LS_P,'[]').filter(x=>typeof x=='string')),extraP=[],TS=new Set(),rows=[{n:'',d:'',j:'',s:'tablet'}],hist=jl(LS_H,'[]'),busy=false;
+function toast(m,err){const t=$('toast');t.textContent=m;t.style.background=err?'#EF4444':'#00A89D';t.className='show';setTimeout(()=>t.className='',3200)}
+function netBadge(){const on=navigator.onLine,b=$('net');b.textContent=on?'Online':'Offline: data diantrekan';b.className='ml-auto text-[11px] font-semibold px-2 py-1 rounded-full whitespace-nowrap '+(on?'bg-green-100 text-green-700':'bg-amber-100 text-amber-800')}
+addEventListener('online',netBadge);addEventListener('offline',netBadge);netBadge();
+
+function msg(icon,title,text){$('root').innerHTML=`<div class="card text-center py-12"><i class="fa-solid ${icon} text-3xl text-gray-300 mb-3"></i><h2 class="font-bold text-lg">${esc(title)}</h2><p class="text-sm text-gray-500 mt-1">${esc(text)}</p></div>`}
+
+async function init(){
+ if(!EID)return msg('fa-link-slash','Link tidak lengkap','Buka form lewat link atau QR dari koordinator Tim Medis.');
+ try{
+  const b='https://www.gstatic.com/firebasejs/13.5.1/firebase-';
+  const [a,fs]=await Promise.all([import(b+'app.js'),import(b+'firestore.js')]);
+  const app=a.initializeApp(FIREBASE_CONFIG);
+  fb={...fs,db:fs.initializeFirestore(app,{localCache:fs.persistentLocalCache({tabManager:fs.persistentMultipleTabManager()})})};
+ }catch(e){
+  const c=jl(LS_E,'null');if(c){EV=c;return start()}
+  return msg('fa-wifi','Tidak dapat memuat','Periksa koneksi internet lalu muat ulang halaman ini.')}
+ try{
+  const sn=await fb.getDoc(fb.doc(fb.db,'tm_event',EID));
+  if(!sn.exists())return msg('fa-circle-question','Event tidak ditemukan','Periksa kembali link dari koordinator Tim Medis.');
+  EV={...sn.data(),id:EID};js(LS_E,EV);
+ }catch(e){const c=jl(LS_E,'null');if(!c)return msg('fa-wifi','Tidak dapat memuat event','Periksa koneksi internet lalu muat ulang halaman ini. ('+esc(e.code||'')+')');EV=c}
+ start()}
+
+function start(){
+ $('hTitle').textContent=EV.nama||'Catatan Tindakan Tim Medis';
+ $('hSub').textContent=[EV.tanggal?new Date(EV.tanggal+'T00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}):'',EV.tempat].filter(Boolean).join(' · ')||'RS Kemenkes Surabaya';
+ if(EV.aktif===false)return msg('fa-lock','Form ditutup','Event ini sudah tidak menerima catatan baru.');
+ extraP=[...PS].filter(x=>!(EV.petugas||[]).includes(x));
+ buildForm();syncPending()}
+
+const chipP=n=>`<button type="button" class="chip ${PS.has(n)?'on':''}" onclick="togP(this)" data-n="${esc(n)}">${esc(n)}</button>`;
+const chipT=n=>`<button type="button" class="chip ${TS.has(n)?'on':''}" onclick="togT(this)" data-n="${esc(n)}">${esc(n)}</button>`;
+function buildForm(){
+ const pl=[...new Set([...(EV.petugas||[]),...extraP])];
+ const ob=(EV.obat&&EV.obat.length?EV.obat:OBAT_DEF);
+ $('root').innerHTML=`
+ <div class="card mb-3 bg-amber-50 border-amber-200 text-[13px] text-amber-900"><i class="fa-solid fa-shield-halved mr-1"></i><b>Jangan menulis nama pasien.</b> Cukup nomor urut, usia, dan jenis kelamin. Jangan memasukkan nama pasien di kolom keluhan atau catatan lain.</div>
+
+ <div class="card mb-3"><p class="h"><i class="fa-solid fa-user-doctor"></i> Petugas yang memberi layanan <span class="text-red-500">*</span></p>
+  <div id="pl" class="flex flex-wrap gap-2">${pl.map(chipP).join('')||'<span class="text-xs text-gray-400">Belum ada daftar petugas. Tambahkan nama di bawah.</span>'}</div>
+  <div class="flex gap-2 mt-3"><input id="pn" class="inp" placeholder="Tambah nama petugas lain" autocomplete="off"><button type="button" class="btn b2" onclick="addP()"><i class="fa-solid fa-plus"></i></button></div>
+  <p class="text-[11px] text-gray-400 mt-1">Pilihan petugas diingat di perangkat ini.</p></div>
+
+ <div class="card mb-3"><p class="h"><i class="fa-solid fa-user"></i> Pasien</p>
+  <div class="grid grid-cols-2 gap-3">
+   <div><label class="lb">No. urut pasien</label><input id="f_no" class="inp" inputmode="numeric" placeholder="mis. 12"></div>
+   <div><label class="lb">Usia <span class="text-red-500">*</span></label><div class="flex gap-2"><input id="f_usia" class="inp" type="number" inputmode="numeric" min="0" max="120"><select id="f_su" class="inp !w-28"><option value="tahun">tahun</option><option value="bulan">bulan</option></select></div></div>
+  </div>
+  <label class="lb mt-3">Jenis kelamin <span class="text-red-500">*</span></label>
+  <div class="flex gap-2"><label class="chip flex-1 justify-center"><input type="radio" name="jk" value="L" class="hidden" onchange="jkSel()"> Laki-laki</label><label class="chip flex-1 justify-center"><input type="radio" name="jk" value="P" class="hidden" onchange="jkSel()"> Perempuan</label></div></div>
+
+ <div class="card mb-3"><p class="h"><i class="fa-solid fa-stethoscope"></i> Keluhan &amp; pemeriksaan</p>
+  <label class="lb">Keluhan utama <span class="text-red-500">*</span></label><textarea id="f_kel" rows="2" class="inp" maxlength="500" placeholder="mis. pusing dan lemas setelah berlari"></textarea>
+  <div class="grid grid-cols-2 gap-3 mt-3">
+   <div><label class="lb">Tensi (mmHg)</label><div class="flex items-center gap-1"><input id="f_sis" class="inp" type="number" inputmode="numeric" placeholder="sis"><span>/</span><input id="f_dia" class="inp" type="number" inputmode="numeric" placeholder="dia"></div></div>
+   <div><label class="lb">Nadi (x/menit)</label><input id="f_nadi" class="inp" type="number" inputmode="numeric"></div>
+   <div><label class="lb">Suhu (&deg;C)</label><input id="f_suhu" class="inp" type="number" inputmode="decimal" step="0.1"></div>
+   <div><label class="lb">SpO2 (%)</label><input id="f_spo2" class="inp" type="number" inputmode="numeric" max="100"></div>
+  </div>
+  <label class="lb mt-3">Diagnosis / kesan</label><input id="f_dx" class="inp" list="dlDx" maxlength="200" placeholder="Pilih atau ketik"><datalist id="dlDx">${DX.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
+
+ <div class="card mb-3"><p class="h"><i class="fa-solid fa-kit-medical"></i> Tindakan yang diberikan</p>
+  <div class="flex flex-wrap gap-2">${TINDAKAN.map(chipT).join('')}</div>
+  <label class="lb mt-3">Tindakan lain</label><input id="f_tl" class="inp" maxlength="200" placeholder="Jika tidak ada di pilihan"></div>
+
+ <div class="card mb-3"><p class="h"><i class="fa-solid fa-pills"></i> Obat &amp; BMHP yang dipakai</p>
+  <datalist id="dlObat">${ob.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+  <div id="orows" class="space-y-3"></div>
+  <button type="button" class="btn b2 mt-3 w-full" onclick="addRow()"><i class="fa-solid fa-plus"></i> Tambah obat / BMHP</button></div>
+
+ <div class="card mb-3"><p class="h"><i class="fa-solid fa-route"></i> Kondisi akhir</p>
+  <select id="f_dp" class="inp" onchange="dpSel()"><option value="">Pilih…</option>${DISPO.map(x=>`<option>${x}</option>`).join('')}</select>
+  <input id="f_dpk" class="inp mt-2 hidden" maxlength="120" placeholder="Rujuk ke RS mana / keterangan"></div>
+
+ <button type="button" id="send" class="btn b1 w-full py-4 text-base" onclick="submitForm()"><i class="fa-solid fa-paper-plane"></i> Kirim catatan</button>
+
+ <div class="mt-6"><p class="text-xs font-semibold text-gray-500 mb-2">TERKIRIM DARI PERANGKAT INI (<span id="hc">0</span>)</p><div id="hist" class="space-y-2"></div></div>`;
+ renderRows();renderHist()}
+
+function togP(b){const n=b.dataset.n;PS.has(n)?PS.delete(n):PS.add(n);b.classList.toggle('on');js(LS_P,[...PS])}
+function togT(b){const n=b.dataset.n;TS.has(n)?TS.delete(n):TS.add(n);b.classList.toggle('on')}
+function addP(){const i=$('pn'),n=i.value.trim().slice(0,60);if(!n)return;PS.add(n);if(!(EV.petugas||[]).includes(n)&&!extraP.includes(n))extraP.push(n);js(LS_P,[...PS]);i.value='';buildFormKeep()}
+function buildFormKeep(){const keep=snap();buildForm();restore(keep)}
+function snap(){const o={};document.querySelectorAll('#root input[id],#root textarea[id],#root select[id]').forEach(e=>o[e.id]=e.value);o.jk=(document.querySelector('input[name=jk]:checked')||{}).value||'';o.rows=rows.map(r=>({...r}));return o}
+function restore(o){Object.keys(o).forEach(k=>{if(k=='jk'||k=='rows'||k=='pn')return;const e=$(k);if(e)e.value=o[k]});rows=o.rows;renderRows();if(o.jk){const r=document.querySelector(`input[name=jk][value=${o.jk}]`);if(r){r.checked=true;jkSel()}}dpSel()}
+function jkSel(){document.querySelectorAll('input[name=jk]').forEach(r=>r.parentElement.classList.toggle('on',r.checked))}
+function dpSel(){const v=$('f_dp').value;$('f_dpk').classList.toggle('hidden',!(v=='Dirujuk ke RS'||v=='Lainnya'))}
+function renderRows(){$('orows').innerHTML=rows.map((r,i)=>`<div class="rounded-xl border border-gray-200 p-3 bg-gray-50">
+ <div class="flex gap-2"><input class="inp" list="dlObat" placeholder="Nama obat / BMHP" value="${esc(r.n)}" oninput="rows[${i}].n=this.value" maxlength="80"><button type="button" class="rm" onclick="rmRow(${i})" title="Hapus"><i class="fa-solid fa-trash-can"></i></button></div>
+ <div class="grid grid-cols-3 gap-2 mt-2"><input class="inp" placeholder="Dosis" value="${esc(r.d)}" oninput="rows[${i}].d=this.value" maxlength="40"><input class="inp" type="number" inputmode="decimal" min="0" step="any" placeholder="Jumlah" value="${esc(r.j)}" oninput="rows[${i}].j=this.value"><select class="inp" onchange="rows[${i}].s=this.value">${SATUAN.map(s=>`<option ${s==r.s?'selected':''}>${s}</option>`).join('')}</select></div></div>`).join('')}
+function addRow(){rows.push({n:'',d:'',j:'',s:'tablet'});renderRows();const l=$('orows').lastElementChild;if(l)l.querySelector('input').focus()}
+function rmRow(i){rows.splice(i,1);if(!rows.length)rows.push({n:'',d:'',j:'',s:'tablet'});renderRows()}
+
+function payload(){
+ const g=id=>($(id).value||'').trim(),jk=(document.querySelector('input[name=jk]:checked')||{}).value||'';
+ const sis=g('f_sis'),dia=g('f_dia');
+ let dispo=g('f_dp');const dk=g('f_dpk');if(dispo&&dk&&(dispo=='Dirujuk ke RS'||dispo=='Lainnya'))dispo+=': '+dk;
+ return {eventId:EID,no:g('f_no').slice(0,20),usia:g('f_usia'),satuanUsia:$('f_su').value,jk,keluhan:g('f_kel').slice(0,500),
+  tensi:sis&&dia?sis+'/'+dia:(sis||dia),nadi:g('f_nadi'),suhu:g('f_suhu'),spo2:g('f_spo2'),diagnosis:g('f_dx').slice(0,200),
+  tindakan:[...TS].slice(0,30),tindakanLain:g('f_tl').slice(0,200),
+  obat:rows.filter(r=>(r.n||'').trim()).slice(0,30).map(r=>({n:r.n.trim().slice(0,80),d:(r.d||'').trim().slice(0,40),j:String(r.j||'').trim().slice(0,12),s:r.s})),
+  petugas:[...PS].slice(0,10),dispo:dispo.slice(0,160),dibuat:new Date().toISOString()}}
+function validate(p){
+ if(!p.petugas.length)return 'Pilih minimal satu petugas.';
+ if(p.usia===''||isNaN(+p.usia)||+p.usia<0)return 'Isi usia pasien.';
+ if(!p.jk)return 'Pilih jenis kelamin.';
+ if(!p.keluhan)return 'Isi keluhan utama.';
+ const bad=p.obat.find(o=>!o.j||isNaN(+o.j)||+o.j<=0);if(bad)return 'Isi jumlah untuk "'+bad.n+'".';
+ return ''}
+
+function submitForm(){
+ if(busy)return;const p=payload(),er=validate(p);if(er)return toast(er,true);
+ busy=true;$('send').disabled=true;
+ const ref=fb.doc(fb.collection(fb.db,'tm_catatan')),h={id:ref.id,t:p.dibuat,no:p.no,usia:p.usia+' '+p.satuanUsia.slice(0,3)+'.',jk:p.jk,kel:p.keluhan.slice(0,60),st:'antri'};
+ hist.unshift(h);hist=hist.slice(0,60);js(LS_H,hist);
+ fb.setDoc(ref,p).then(()=>mark(h.id,'terkirim')).catch(e=>{mark(h.id,'gagal');toast('Gagal terkirim: '+(e.code||e.message),true)});
+ // Firestore menyimpan antrean offline sendiri; tampilan tidak menunggu jaringan.
+ toast(navigator.onLine?'Catatan dikirim':'Offline: tersimpan di perangkat dan dikirim saat ada sinyal');
+ resetForm();busy=false;$('send').disabled=false;renderHist();window.scrollTo({top:0,behavior:'smooth'})}
+function resetForm(){TS=new Set();rows=[{n:'',d:'',j:'',s:'tablet'}];buildForm()}
+function mark(id,st){const h=hist.find(x=>x.id==id);if(h&&!(h.st=='terkirim')){h.st=st;js(LS_H,hist);if($('hist'))renderHist()}}
+function syncPending(){if(!fb.waitForPendingWrites)return;fb.waitForPendingWrites(fb.db).then(()=>{let ch=0;hist.forEach(h=>{if(h.st=='antri'){h.st='terkirim';ch=1}});if(ch){js(LS_H,hist);if($('hist'))renderHist()}}).catch(()=>{})}
+function renderHist(){if(!$('hist'))return;$('hc').textContent=hist.length;
+ const bd={terkirim:'bg-green-100 text-green-700',antri:'bg-amber-100 text-amber-800',gagal:'bg-red-100 text-red-700'},lb={terkirim:'Terkirim',antri:'Menunggu sinyal',gagal:'Gagal'};
+ $('hist').innerHTML=hist.length?hist.map(h=>`<div class="card !p-3 flex items-center justify-between gap-2"><div class="min-w-0 text-sm"><p class="font-semibold truncate">${h.no?'No. '+esc(h.no)+' · ':''}${esc(h.usia)} · ${h.jk=='L'?'L':'P'}</p><p class="text-xs text-gray-500 truncate">${new Date(h.t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})} · ${esc(h.kel)}</p></div><span class="text-[10px] font-bold px-2 py-1 rounded-full whitespace-nowrap ${bd[h.st]||bd.antri}">${lb[h.st]||h.st}</span></div>`).join(''):'<p class="text-xs text-gray-400">Belum ada catatan dari perangkat ini.</p>'}
+setInterval(()=>{if(navigator.onLine)syncPending()},8000);
+init();
+</script>
+</body>
+</html>
