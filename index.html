@@ -97,7 +97,7 @@ body{font-family:Inter,'Segoe UI',sans-serif;background:#f8fafc;color:#1f2937}
       </div>
       <div id="wsw" class="inline-flex max-w-full overflow-x-auto gap-0.5 bg-gray-100 rounded-lg p-0.5" role="group" aria-label="Ruang kerja"><button class="wsb" data-w="pk" onclick="setWS('pk')">Promkes 2027</button><button class="wsb" data-w="mk" onclick="setWS('mk')">Marketing 2027</button><button class="wsb" data-w="arsip" onclick="setWS('arsip')">Data 2026</button></div>
       <div class="flex items-center gap-1.5 md:flex-nowrap flex-wrap">
-        <select id="mSel" class="inp !w-auto !py-1.5 !text-xs" onchange="M=this.value;render()" title="Filter bulan"></select>
+        <select id="mSel" class="inp !w-auto !py-1.5 !text-xs" onchange="M=this.value;stD1=stD2='';render()" title="Filter bulan"></select>
         <button class="btn b2 !px-2.5" onclick="xl()" title="Excel: laporan kegiatan bulanan (Date, Activity, Client Name, Actual, Cost, Photo)"><i class="fa-solid fa-file-excel text-green-600"></i><span class="hb">Excel</span></button>
         <button class="btn b2 !px-2.5" onclick="wd()" title="Word: laporan kegiatan bulanan"><i class="fa-solid fa-file-word text-blue-600"></i><span class="hb">Word</span></button>
         <button class="btn b2 !px-2.5" onclick="backup()" title="Backup data (unduh .json)"><i class="fa-solid fa-cloud-arrow-down text-[#00837B]"></i><span class="hb">Backup</span></button>
@@ -259,7 +259,7 @@ const unitOf=a=>a.unit||((a.kategori||'Penyuluhan')=='Penyuluhan'?'promkes':'mar
 const wsOf=a=>(a.tanggal||'')<'2027'?['arsip']:({promkes:['pk'],marketing:['mk'],keduanya:['pk','mk']})[unitOf(a)]||['mk'];
 const inWS=a=>wsOf(a).includes(WS), WA=()=>A.filter(inWS);
 function wsNav(){document.body.classList.toggle('pk',WS=='pk');document.querySelectorAll('.wsb').forEach(b=>b.classList.toggle('on',b.dataset.w==WS));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('hidden',!WTAB[WS].includes(b.dataset.t)));if(!WTAB[WS].includes(tab))tab=WTAB[WS][0]}
-function setWS(w){WS=w;try{localStorage.promkes_ws=w}catch(e){}M='';q='';stf='all';tab=WTAB[w][0];render()}
+function setWS(w){WS=w;try{localStorage.promkes_ws=w}catch(e){}M='';q='';stf='all';stD1=stD2='';tab=WTAB[w][0];render()}
 
 /* data tugas: definisi tetap di atas, perubahan disimpan di koleksi Firestore "proker" */
 function pkAll(){const lk={};A.forEach(a=>{if(a.prokerId)(lk[a.prokerId]=lk[a.prokerId]||[]).push(a)});
@@ -463,19 +463,48 @@ function draw(){const g={};WA().forEach(a=>{if(a.tanggal)(g[mk(a.tanggal)]=g[mk(
  ch('c3',{type:'doughnut',data:{labels:Object.keys(kt),datasets:[{data:Object.values(kt),backgroundColor:['#00A89D','#00837B','#C2D500','#f59e0b','#60a5fa','#a78bfa']}]},options:{plugins:{legend:{position:'right'}}}})}
 
 /* ---------- SURAT TUGAS ---------- */
-function st(){const all=list(),b=all.filter(a=>!hasST(a)).length;let l=all;
- if(stf=='belum')l=all.filter(a=>!hasST(a));if(stf=='sudah')l=all.filter(hasST);
- const chip=(k,t)=>`<button class="chip ${stf==k?'on':''}" onclick="stf='${k}';render()">${t}</button>`;
+let stV=(()=>{try{return localStorage.promkes_stv=='list'?'list':'kartu'}catch(e){return 'kartu'}})(),stD1='',stD2='';
+/* status pengiriman surat tugas per petugas: kirim = waktu, kirimST = surat yang dikirim.
+   Kegiatan 2026 yang belum pernah disimpan sejak fitur ini ada (tanpa a.kr): jika surat tugas sudah ada, dianggap terkirim (kirim='lama') */
+const stKey=a=>hasST(a)?(a.suratTugas||'ada'):'';
+const krEff=(a,p)=>!a.kr&&!p.kirim&&(a.tanggal||'')<'2027'&&hasST(a)?{...p,kirim:'lama',kirimST:stKey(a)}:{...p};
+const krSt=(a,x)=>{const p=krEff(a,x);return !p.kirim?'belum':!stKey(a)?'susul':p.kirimST===stKey(a)?'ok':'ulang'};
+const krT=t=>{if(t=='lama')return'(data 2026)';const d=new Date(t);return d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})+', '+d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})};
+function krSum(a){const n=a.petugas.length,s=a.petugas.map(p=>krSt(a,p)),ok=s.filter(x=>x=='ok').length,ul=s.filter(x=>x=='ulang').length,su=s.filter(x=>x=='susul').length;
+ if(!n)return{k:'no',t:'Belum ada petugas'};
+ if(ok==n){const w=a.petugas.map(p=>krEff(a,p).kirim).filter(x=>x!='lama').sort().pop();return{k:'ok',t:(n>1?'Terkirim ke semua ('+n+')':'Terkirim')+(w?', '+fd(new Date(w).toLocaleDateString('sv-SE')):'')}}
+ if(ul)return{k:'warn',t:'Belum dikirim, surat berubah'+(ul<n?' ('+ul+' petugas)':'')};
+ if(ok)return{k:'warn',t:'Terkirim '+ok+' dari '+n+' petugas'};
+ if(su)return{k:'warn',t:'Pesan terkirim, surat menyusul'};
+ return{k:'no',t:'Belum dikirim'}}
+const krTxt=a=>{const z=krSum(a);return `<span class="text-[11px] leading-tight ${z.k=='ok'?'text-green-700 font-semibold':z.k=='warn'?'text-amber-700':'text-gray-500'}">${z.k=='ok'?'<i class="fa-solid fa-check-double"></i> ':''}${z.t}</span>`};
+const krBtn=(a,t)=>{const ok=krSum(a).k=='ok';return `<button class="btn whitespace-nowrap ${ok?'bg-green-50 text-green-700 border border-green-300 hover:bg-green-100':'text-white bg-[#25D366] hover:bg-[#128C7E]'}" onclick="wa('${a.id}')" ${ok?'title="Sudah terkirim. Klik untuk melihat rincian atau mengirim ulang"':''}><i class="${ok?'fa-solid fa-check':'fa-brands fa-whatsapp'}"></i> ${ok?'Terkirim':t}</button>`};
+const stRng=()=>{let a=stD1,b=stD2;if(a&&b&&a>b)[a,b]=[b,a];return[a,a&&!b?a:b]};
+const stAll=()=>{const [a,b]=stRng();return list().filter(x=>(!a||x.tanggal>=a)&&(!b||x.tanggal<=b))};
+const stList=()=>{const l=stAll();return stf=='belum'?l.filter(a=>!hasST(a)):stf=='sudah'?l.filter(hasST):l};
+function stDate(k,v){if(v&&v<'2000')return;if(k==1)stD1=v;else stD2=v;if(stD1||stD2){M='';$('mSel').value=''}$('stR').innerHTML=stRes()}
+function stView(v){stV=v;try{localStorage.promkes_stv=v}catch(e){}render()}
+function st(){const vb=(k,ic,t)=>`<button class="wsb ${stV==k?'on':''}" aria-pressed="${stV==k}" onclick="stView('${k}')"><i class="fa-solid ${ic} mr-1"></i>${t}</button>`;
  return `<div class="flex flex-wrap items-end justify-between gap-3 mb-4"><div><h2 class="text-xl font-bold">Surat Tugas / Keterangan</h2><p class="text-sm text-gray-500">Bedakan kegiatan yang sudah dan belum memiliki surat tugas.</p></div>${search()}</div>
- <div class="flex gap-2 mb-4">${chip('all','Semua ('+all.length+')')}${chip('belum','Belum Ada ('+b+')')}${chip('sudah','Sudah Ada ('+(all.length-b)+')')}</div>
- ${l.length?`<div class="grid lg:grid-cols-2 gap-4">${l.map(a=>{const ok=hasST(a);return `<div class="card p-4 relative pl-5 overflow-hidden"><div class="absolute left-0 top-0 bottom-0 w-1.5 ${ok?'bg-[#00A89D]':'bg-amber-400'}"></div>
+ <div class="flex flex-wrap items-center justify-between gap-3 mb-3"><div class="flex flex-wrap items-center gap-2 text-sm text-gray-600"><label class="flex items-center gap-2">Tanggal <input type="date" id="stA" class="inp !w-auto !py-1.5" value="${stD1}" onchange="stDate(1,this.value)"></label><label class="flex items-center gap-2">s.d. <input type="date" id="stB" class="inp !w-auto !py-1.5" value="${stD2}" onchange="stDate(2,this.value)" title="Opsional. Kosongkan untuk mencari satu tanggal saja"></label></div>
+ <div class="inline-flex gap-0.5 bg-gray-100 rounded-lg p-0.5" role="group" aria-label="Tampilan">${vb('kartu','fa-table-cells-large','Kartu')}${vb('list','fa-list','List')}</div></div><div id="stR">${stRes()}</div>`}
+function stRes(){const all=stAll(),b=all.filter(a=>!hasST(a)).length,l=stList(),[d1,d2]=stRng();
+ const chip=(k,t)=>`<button class="chip ${stf==k?'on':''}" onclick="stf='${k}';render()">${t}</button>`;
+ return `<div class="flex flex-wrap items-center gap-2 mb-4">${chip('all','Semua ('+all.length+')')}${chip('belum','Belum Ada ('+b+')')}${chip('sudah','Sudah Ada ('+(all.length-b)+')')}${d1||d2?`<span class="text-xs text-gray-600 ml-1">${d1==d2?fd(d1):d1?fd(d1)+' s.d. '+fd(d2):'Sampai '+fd(d2)}</span><button class="text-xs text-red-600 hover:underline" onclick="stD1=stD2='';render()"><i class="fa-solid fa-xmark"></i> Hapus tanggal</button>`:''}</div>
+ ${!l.length?(d1||d2?'<div class="card p-12 text-center text-gray-500">Tidak ada kegiatan pada tanggal ini.</div>':empty()):stV=='list'?stTbl(l):stCards(l)}`}
+function stTbl(l){
+ return `<div class="card tw"><table class="tb w-full"><tr><th>Tanggal</th><th>Kegiatan</th><th>Petugas</th><th>Surat Tugas</th><th>Dokumen</th><th>Pengiriman</th><th class="adm"></th></tr>
+ ${l.map(a=>{const ok=hasST(a);return `<tr><td class="whitespace-nowrap">${fd(a.tanggal)}</td><td class="min-w-[200px]"><div class="font-medium">${esc(a.nama)}</div><div class="text-[11px] text-gray-500">${esc(a.tempat)}${a.klien?' &middot; '+esc(a.klien):''}</div></td><td class="min-w-[150px] text-xs">${a.petugas.length?a.petugas.map(p=>esc(p.nama)).join(', '):'<i class="text-gray-400">belum ada</i>'}</td>
+ <td><span class="bdg ${ok?'ok':'no'}">${ok?'Sudah ada':'Belum ada'}</span>${url(a.suratTugas)?`<div class="mt-1.5">${lk(a.suratTugas,'fa-solid fa-file-signature','Buka')}</div>`:''}</td><td><div class="flex flex-col gap-0.5">${lk(a.suratMasuk,'fa-solid fa-envelope-open-text','Permohonan')}${lk(a.laporan,'fa-solid fa-file-lines','Laporan')}${lk(a.dokumentasi,'fa-regular fa-images','Dokumentasi')}</div></td>
+ <td><div class="flex flex-col items-start gap-1"><div class="adm">${krBtn(a,'Kirim')}</div>${krTxt(a)}</div></td><td class="adm whitespace-nowrap"><button class="text-gray-500 hover:text-[#00A89D] p-1" onclick="openForm('${a.id}')" title="Edit"><i class="fa-solid fa-pencil"></i></button><button class="ao text-gray-500 hover:text-red-500 p-1 ml-1" onclick="del('${a.id}')" title="Hapus"><i class="fa-solid fa-trash-can"></i></button></td></tr>`}).join('')}</table></div>`}
+const stCards=l=>`<div class="grid lg:grid-cols-2 gap-4">${l.map(a=>{const ok=hasST(a);return `<div class="card p-4 relative pl-5 overflow-hidden"><div class="absolute left-0 top-0 bottom-0 w-1.5 ${ok?'bg-[#00A89D]':'bg-amber-400'}"></div>
  <div class="flex justify-between gap-2"><h3 class="font-bold leading-tight">${esc(a.nama)}</h3><span class="bdg ${ok?'ok':'no'}">${ok?'Sudah ada':'Belum ada'}</span></div>
  <p class="text-sm text-gray-600 mt-2"><i class="fa-regular fa-calendar w-4"></i> ${fd(a.tanggal)} &nbsp;<i class="fa-solid fa-location-dot w-4"></i> ${esc(a.tempat)}</p>
  ${a.klien?`<p class="text-xs text-gray-500 mt-1"><i class="fa-solid fa-handshake w-4"></i> ${esc(a.klien)}</p>`:''}
  <p class="text-xs mt-2 text-gray-600"><b>Petugas:</b> ${a.petugas.length?a.petugas.map(p=>esc(p.nama)).join(', '):'<i class="text-gray-400">belum ada</i>'}</p>
  ${fsrc(a)?`<img src="${esc(fsrc(a))}" loading="lazy" referrerpolicy="no-referrer" class="h-24 rounded-lg mt-2 object-cover" onerror="this.remove()">`:''}<div class="mt-2">${lk(a.suratTugas,'fa-solid fa-file-signature','Surat Tugas')}${lk(a.suratMasuk,'fa-solid fa-envelope-open-text','Permohonan')}${lk(a.laporan,'fa-solid fa-file-lines','Laporan')}${lk(a.dokumentasi,'fa-regular fa-images','Dokumentasi')}</div>
  <div class="adm flex justify-between items-center border-t mt-3 pt-3"><div><button class="text-gray-500 hover:text-[#00A89D] p-1" onclick="openForm('${a.id}')" title="Edit"><i class="fa-solid fa-pencil"></i></button><button class="ao text-gray-500 hover:text-red-500 p-1 ml-1" onclick="del('${a.id}')" title="Hapus"><i class="fa-solid fa-trash-can"></i></button></div>
- <button class="btn text-white bg-[#25D366] hover:bg-[#128C7E]" onclick="wa('${a.id}')"><i class="fa-brands fa-whatsapp"></i> Kirim ke Petugas</button></div></div>`}).join('')}</div>`:empty()}`}
+ <div class="flex flex-col items-end gap-1 text-right">${krBtn(a,'Kirim ke Petugas')}${krTxt(a)}</div></div></div>`}).join('')}</div>`;
 
 /* ---------- MARKETING ---------- */
 function mkt(){const l=list(),t=tot(l);
@@ -518,7 +547,7 @@ const V=(id,v)=>{const e=$(id);e.type=='checkbox'?e.checked=!!v:e.value=v??''};
 function openForm(id){if(!EDT)return;editId=id||null;const a=A.find(x=>x.id==id)||{};$('ft').textContent=id?'Edit Kegiatan':'Input Kegiatan Baru';
  V('f_nama',a.nama);V('f_tgl',a.tanggal);V('f_tempat',a.tempat);V('f_klien',a.klien);V('f_desk',a.deskripsi);V('f_fl',a.fotoLink);const KAT=[...$('f_kat').options].map(o=>o.value),k=a.kategori||'Penyuluhan';V('f_kat',KAT.includes(k)?k:'Lainnya');V('f_kat2',KAT.includes(k)?'':k);katT();V('f_unit',id?unitOf(a):WS=='mk'?'marketing':'promkes');$('f_pk').innerHTML='';$('f_pk').dataset.v=a.prokerId||'';unitT();V('f_st',a.suratTugas);V('f_stok',hasST(a)&&!a.suratTugas);
  V('f_sm',a.suratMasuk);V('f_lap',a.laporan);V('f_dok',a.dokumentasi);V('f_cost',a.cost);V('f_rev',a.revenue);V('f_target',a.target);V('f_hadir',a.hadir);V('f_konv',a.konversi);V('f_reach',a.reach);V('f_media',a.media);V('f_konten',a.konten);V('f_views',a.views);V('f_bv',a.brandVal);
- $('f_foto').value='';pg=(a.petugas||[]).map(p=>({...p}));foto=a.foto||'';renderPg();prev();$('fm').classList.remove('hidden')}
+ $('f_foto').value='';pg=(a.petugas||[]).map(p=>krEff(a,p));foto=a.foto||'';renderPg();prev();$('fm').classList.remove('hidden')}
 const katT=()=>$('f_kat2').classList.toggle('hidden',$('f_kat').value!='Lainnya');
 function closeForm(){$('fm').classList.add('hidden')}
 function renderPg(){$('pgl').innerHTML=pg.length?pg.map((p,i)=>`<div class="flex justify-between bg-gray-50 border rounded-lg px-3 py-1.5 text-xs"><span><b>${esc(p.nama)}</b> ${p.wa?`<span class="text-gray-500 ml-2">${esc(p.wa)}</span>`:''}</span><button type="button" class="text-red-400" onclick="pg.splice(${i},1);renderPg()"><i class="fa-solid fa-trash-can"></i></button></div>`).join(''):'<p class="text-xs text-gray-400 italic">Belum ada petugas.</p>'}
@@ -530,7 +559,7 @@ $('af').onsubmit=e=>{e.preventDefault();
  const g=id=>$(id).value.trim(),st_=g('f_st');
  const d={nama:g('f_nama'),tanggal:$('f_tgl').value,tempat:g('f_tempat'),klien:g('f_klien'),deskripsi:g('f_desk'),kategori:$('f_kat').value=='Lainnya'?(g('f_kat2')||'Lainnya'):$('f_kat').value,suratTugas:st_,stOk:$('f_stok').checked,
   statusSuratTugas:(st_||$('f_stok').checked)?'Tersedia':'Belum Ada',suratMasuk:g('f_sm'),laporan:g('f_lap'),dokumentasi:g('f_dok'),
-  cost:num(g('f_cost')),revenue:num(g('f_rev')),target:num(g('f_target')),hadir:num(g('f_hadir')),konversi:num(g('f_konv')),reach:num(g('f_reach')),media:num(g('f_media')),konten:num(g('f_konten')),views:num(g('f_views')),brandVal:num(g('f_bv')),foto,fotoLink:g('f_fl'),petugas:pg};
+  cost:num(g('f_cost')),revenue:num(g('f_rev')),target:num(g('f_target')),hadir:num(g('f_hadir')),konversi:num(g('f_konv')),reach:num(g('f_reach')),media:num(g('f_media')),konten:num(g('f_konten')),views:num(g('f_views')),brandVal:num(g('f_bv')),foto,fotoLink:g('f_fl'),petugas:pg,kr:1};
  if(d.tanggal>='2027'){d.unit=$('f_unit').value;d.prokerId=d.unit=='marketing'?'':$('f_pk').value}
  if(d.konversi>d.hadir&&d.hadir&&!confirm('Pasien terkonversi lebih besar dari peserta hadir. Tetap simpan?'))return;
  if(editId){const i=A.findIndex(a=>a.id==editId);A[i]={...A[i],...d}}else A.push({id:'act_'+Date.now()+Math.random().toString(36).slice(2,7),createdAt:new Date().toISOString(),...d});
@@ -539,11 +568,15 @@ $('af').onsubmit=e=>{e.preventDefault();
 function del(id){if(!ADM)return;if(confirm('Hapus kegiatan ini?')){A=A.filter(a=>a.id!=id);save();render();toast('Kegiatan dihapus.')}}
 
 /* ---------- WHATSAPP ---------- */
-function wa(id){const a=A.find(x=>x.id==id);$('wl').innerHTML=a.petugas.length?a.petugas.map((p,i)=>`<div class="flex justify-between items-center p-3 bg-gray-50 rounded-xl border"><div><p class="font-semibold text-sm">${esc(p.nama)}</p><p class="text-xs text-gray-500">${esc(p.wa)||'No. WA belum diisi'}</p></div><button class="btn text-white bg-[#25D366]" onclick="sendWA('${id}',${i})">Kirim</button></div>`).join(''):'<p class="text-xs text-red-500">Belum ada petugas.</p>';
+function waList(id){const a=A.find(x=>x.id==id);if(!a)return;$('wl').innerHTML=a.petugas.length?a.petugas.map((x,i)=>{const p=krEff(a,x),k=krSt(a,x),lnk=(v,t)=>`<button class="underline text-gray-500 hover:text-gray-800 ml-1" onclick="krMark('${id}',${i},${v})">${t}</button>`;
+ return `<div class="flex justify-between items-center gap-3 p-3 rounded-xl border ${k=='ok'?'bg-green-50 border-green-200':'bg-gray-50'}"><div class="min-w-0"><p class="font-semibold text-sm">${esc(p.nama)}</p><p class="text-xs text-gray-500">${esc(p.wa)||'No. WA belum diisi'}</p><p class="text-[11px] mt-1 ${k=='ok'?'text-green-700':k=='belum'?'text-gray-500':'text-amber-700'}">${k=='ok'?'<i class="fa-solid fa-check-double"></i> Terkirim '+krT(p.kirim)+lnk(0,'Batalkan tanda'):k=='belum'?'Belum dikirim'+(hasST(a)?lnk(1,'Tandai terkirim'):''):k=='ulang'?'Belum dikirim, surat berubah'+lnk(1,'Tandai terkirim'):'Pesan terkirim '+krT(p.kirim)+', surat menyusul'+lnk(0,'Batalkan tanda')}</p></div><button class="btn shrink-0 ${k=='ok'?'b2':'text-white bg-[#25D366]'}" onclick="sendWA('${id}',${i})">${k=='ok'||k=='ulang'?'Kirim ulang':'Kirim'}</button></div>`}).join(''):'<p class="text-xs text-red-500">Belum ada petugas.</p>'}
+function wa(id){const a=A.find(x=>x.id==id);waList(id);
  $('wm').classList.remove('hidden');if(!hasST(a))toast('Perhatian: kegiatan ini belum memiliki surat tugas.',1)}
+function krMark(id,i,v){if(!EDT)return;const a=A.find(x=>x.id==id),p0=a&&a.petugas[i];if(!p0)return;a.petugas=a.petugas.map(x=>krEff(a,x));a.kr=1;const p=a.petugas[i];if(v){p.kirim=new Date().toISOString();p.kirimST=stKey(a)}else{delete p.kirim;delete p.kirimST}save();render();waList(id)}
 function sendWA(id,i){const a=A.find(x=>x.id==id),p=a.petugas[i];
  const m=`Yth. ${p.nama}\n\nBerikut kami kirimkan surat tugas terkait:\n\nNama Kegiatan: ${a.nama}\nTanggal Kegiatan: ${new Date(a.tanggal+'T00:00').toLocaleDateString('id-ID',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}\nLokasi Kegiatan: ${a.tempat}\nLink Surat Tugas/Keterangan: ${a.suratTugas||'(menyusul)'}\n\nTerima kasih atas partisipasi Bapak/Ibu/Dokter sekalian\n\n*Instalasi Promosi Kesehatan*\n*RS Kemenkes Surabaya*`;
- window.open(`https://wa.me/${(p.wa||'').replace(/\D/g,'')}?text=${encodeURIComponent(m)}`,'_blank');$('wm').classList.add('hidden')}
+ const w=window.open(`https://wa.me/${(p.wa||'').replace(/\D/g,'')}?text=${encodeURIComponent(m)}`,'_blank');
+ if(w)krMark(id,i,1);else toast('WhatsApp tidak terbuka otomatis. Jika pesan sudah dikirim, klik "Tandai terkirim".',1)}
 
 /* ---------- EXPORT (per bulan sesuai filter) ---------- */
 const dl=(b,n)=>{const u=URL.createObjectURL(b),e=document.createElement('a');e.href=u;e.download=n;e.click();setTimeout(()=>URL.revokeObjectURL(u),1500)};
@@ -568,9 +601,9 @@ function wd(){const l=exp();if(!l.length)return;
 const XD=t=>t?new Date(t+'T00:00:00Z'):'',XL=u=>/^https?:\/\//i.test(u||'')?{text:'Buka',hyperlink:u}:'';
 const RPF='"Rp"#,##0',PCF='0.0%',DTF='dd/mm/yyyy',frac=(a,b)=>b?a/b:'';
 function xlSheets(){if(tab.startsWith('pk'))return pkSheets();const l=list(),t=tot(l),ok=v=>v?'Ya':'Belum';
- if(tab=='st'){let r=l;if(stf=='belum')r=l.filter(a=>!hasST(a));if(stf=='sudah')r=l.filter(hasST);
-  return {name:'Surat Tugas',sheets:[{name:'Surat Tugas',cols:[{h:'Tanggal',w:13,f:DTF},{h:'Kegiatan',w:40},{h:'Tempat',w:26},{h:'Klien / Mitra',w:24},{h:'Status Surat Tugas',w:18},{h:'Link Surat Tugas',w:16},{h:'Petugas',w:34},{h:'Link Permohonan',w:16},{h:'Link Laporan',w:14},{h:'Link Dokumentasi',w:16}],
-   rows:r.slice().sort((x,y)=>x.tanggal.localeCompare(y.tanggal)).map(a=>[XD(a.tanggal),a.nama,a.tempat,a.klien||'',hasST(a)?'Sudah ada':'Belum ada',XL(a.suratTugas),a.petugas.map(p=>p.nama).join(', '),XL(a.suratMasuk),XL(a.laporan),XL(a.dokumentasi)])}]}}
+ if(tab=='st'){const r=stList();
+  return {name:'Surat Tugas',sheets:[{name:'Surat Tugas',cols:[{h:'Tanggal',w:13,f:DTF},{h:'Kegiatan',w:40},{h:'Tempat',w:26},{h:'Klien / Mitra',w:24},{h:'Status Surat Tugas',w:18},{h:'Link Surat Tugas',w:16},{h:'Petugas',w:34},{h:'Pengiriman ke Petugas',w:30},{h:'Link Permohonan',w:16},{h:'Link Laporan',w:14},{h:'Link Dokumentasi',w:16}],
+   rows:r.slice().sort((x,y)=>x.tanggal.localeCompare(y.tanggal)).map(a=>[XD(a.tanggal),a.nama,a.tempat,a.klien||'',hasST(a)?'Sudah ada':'Belum ada',XL(a.suratTugas),a.petugas.map(p=>p.nama).join(', '),krSum(a).t,XL(a.suratMasuk),XL(a.laporan),XL(a.dokumentasi)])}]}}
  if(tab=='mkt'){const rows=l.slice().sort((x,y)=>x.tanggal.localeCompare(y.tanggal)).map(a=>{const c=num(a.cost),r=num(a.revenue),bv=num(a.brandVal);return [XD(a.tanggal),a.nama,a.kategori||'',a.klien||'',num(a.target),num(a.hadir),num(a.konversi),frac(num(a.konversi),num(a.hadir)),c,r,r-c,c?(r-c)/c:'',num(a.reach),num(a.media),num(a.konten),num(a.views),bv,r+bv-c]});
   return {name:'Marketing',sheets:[{name:'Marketing',cols:[{h:'Tanggal',w:13,f:DTF},{h:'Kegiatan',w:40},{h:'Jenis',w:18},{h:'Klien / Mitra',w:24},{h:'Target Peserta',w:12},{h:'Peserta Hadir',w:12},{h:'Pasien Terkonversi',w:14},{h:'Konversi %',w:11,f:PCF},{h:'Cost',w:16,f:RPF},{h:'Revenue',w:16,f:RPF},{h:'Profit',w:16,f:RPF},{h:'ROI %',w:10,f:PCF},{h:'Jangkauan',w:12},{h:'Publikasi Media',w:12},{h:'Konten',w:10},{h:'Views / Engagement',w:14},{h:'Nilai Branding',w:16,f:RPF},{h:'Profit + Branding',w:16,f:RPF}],rows,
    total:['TOTAL','','','',sum(l,'target'),t.h,t.k,frac(t.k,t.h),t.c,t.r,t.p,t.c?t.p/t.c:'',t.re,t.me,t.ko,t.vw,t.bv,t.pb]}]}}
